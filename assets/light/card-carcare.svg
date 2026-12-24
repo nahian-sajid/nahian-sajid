@@ -14,5 +14,5 @@ text{font-family:S,'Segoe UI',Helvetica,Arial,sans-serif;font-weight:500;fill:#1
 <text x="34" y="284" font-size="29" class="b" text-anchor="start" letter-spacing="-.3">CarCare</text>
 <text x="34" y="322" font-size="21" class="s" text-anchor="start" >Point your phone at a dashboard light and it</text>
 <text x="34" y="352" font-size="21" class="s" text-anchor="start" >tells you what it means. Remembers your parking.</text>
-<text x="34" y="416" font-size="19" class="m g" text-anchor="start" >React Native · TensorFlow · Firebase</text>
+<text x="34" y="416" font-size="19" class="m g" text-anchor="start" >React Native · Expo · Google Cloud</text>
 </svg>

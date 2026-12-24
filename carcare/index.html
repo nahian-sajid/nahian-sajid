@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CarCare | Nahian Sajid</title>
+<meta name="description" content="Scan a dashboard light, park a car and find your way back. A working version of the CarCare app in your browser.">
+<meta property="og:title" content="CarCare">
+<meta property="og:description" content="Scan a dashboard light, park a car and find your way back. A working version of the CarCare app in your browser.">
+<meta property="og:url" content="https://nahian-sajid.github.io/nahian-sajid/carcare/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='4' width='20' height='24' rx='3' fill='%2317784a'/%3E%3Cpath d='M2 10h4M2 16h4M2 22h4M26 10h4M26 16h4M26 22h4' stroke='%2317784a' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../site/page.css">
+</head>
+<body>
+<header class="wrap top"><a href="https://github.com/nahian-sajid"><strong>Nahian Sajid</strong></a><a href="mailto:nahiantra@gmail.com">Email me</a></header>
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1fr) 392px}
+.scene{position:relative;background:#171b19;min-height:660px;overflow:hidden;color:#e8ede6}
+.scene>div{position:absolute;inset:0}.scene [hidden],.scr[hidden]{display:none}
+.dev{padding:28px 24px;border-left:1px solid var(--line);display:grid;place-items:center}
+.phone{width:320px;height:604px;border:9px solid #0b0d0c;border-radius:44px;background:#fff;color:#1b1f1c;display:grid;grid-template-rows:52px 1fr 72px;overflow:hidden;color-scheme:light;font-size:16px;line-height:1.4}
+.phone header{display:grid;place-items:end center;padding-bottom:10px;font-weight:600;border-bottom:1px solid #e3e6e2}
+.scr{overflow:auto;padding:18px;display:grid;gap:12px;align-content:start}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #e3e6e2;padding:0 12px 8px}
+.tabs button{background:none;border:0;border-radius:0;padding:4px 0;font-size:13px;font-weight:500;color:#5b645d;flex-direction:column;gap:3px;min-height:60px}
+.tabs button[aria-selected=true]{color:#0b62c4;font-weight:600}
+.tabs svg,.ico{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.phone .cta{background:#0b62c4;border-color:#0b62c4;color:#fff;width:100%}
+.phone .plain{background:#f1f4f1;border-color:#d9deda;color:#1b1f1c;width:100%}
+.card{border:1px solid #d9deda;border-radius:12px;padding:12px 14px;display:grid;gap:2px}
+.phone small{font-size:15px;color:#566059}
+.sev{font-weight:600}.hi{color:#b3261e}.mid{color:#8a5200}
+#dash{display:block;width:100%;height:100%}
+.lamp{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.finder{position:absolute;width:150px;height:150px;margin:-75px 0 0 -75px;pointer-events:none;color:#5fd296;transition:color .16s}
+.finder svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round}
+.finder::after{content:"";position:absolute;left:14px;right:14px;top:14px;height:2px;background:currentColor;animation:scan 1.5s var(--ease) infinite alternate}
+@keyframes scan{to{transform:translateY(120px)}}
+.finder.lock{color:#e2ab4c}.finder.lock::after{display:none}
+.tip{position:absolute;left:28px;top:24px;right:28px;font-size:18px;color:#b9c4bb;pointer-events:none}
+#city{display:block;width:100%;height:100%;cursor:pointer}
+.phone label{display:grid;gap:4px;font-weight:600}.phone input:not([type=range]),.phone select{font:inherit;min-height:44px;border:1px solid #aeb7b0;border-radius:10px;padding:6px 10px;background:#fff;color:inherit;width:100%}
+.road{display:grid;place-items:center;padding:80px 28px 28px}
+.time{width:100%;max-width:620px;display:grid;gap:14px}
+@media(max-width:1000px){.app{grid-template-columns:minmax(0,1fr)}.scene{min-height:0;height:min(420px,92vw)}.dev{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:420px){.dev{padding:20px 8px}.finder{width:104px;height:104px;margin:-52px 0 0 -52px}.finder::after{animation:none}.tip{font-size:16px;top:14px;left:16px}}
+</style>
+<main>
+<div class="wrap head"><h1>CarCare</h1><p class="lead">A light comes on and you have no idea what it means. CarCare tells you, remembers where you parked and keeps your service records. Try all four parts below.</p></div>
+<div class="wrap"><div class="stage app">
+<div class="scene">
+<div id="s-symbols"><svg id="dash" viewBox="0 0 800 660" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Car dashboard with six warning lights"></svg><p class="tip">Move the frame over a light, or tap one.</p><div class="finder" id="finder" style="left:50%;top:50%"><svg viewBox="0 0 100 100"><path d="M4 26V4H26M74 4H96V26M96 74V96H74M26 96H4V74"/></svg></div></div>
+<div id="s-parking" hidden><canvas id="city" role="img" aria-label="Street map. Click a street to walk there."></canvas><p class="tip" id="ctip" style="background:#171b19;padding:10px 14px;border-radius:10px;right:auto">You're the green dot. Click a street to walk.</p></div>
+<div id="s-service" hidden class="road"><div class="time"><p style="font-size:22px">Drive on and watch what comes due.</p><p class="mono" id="odo" style="font-size:clamp(40px,7vw,76px);line-height:1"></p><input type="range" id="km" min="60000" max="90000" step="100" value="64000" aria-label="Kilometres on the car"><p style="color:#b9c4bb">Drag to add kilometres.</p></div></div>
+<div id="s-mechanics" hidden><canvas id="radar" style="width:100%;height:100%;display:block" role="img" aria-label="Map of nearby shops inside your chosen distance"></canvas></div>
+</div>
+<div class="dev"><div class="phone">
+<header id="title">Symbols</header>
+<div class="scr" id="p-symbols" role="tabpanel" aria-live="polite"></div>
+<div class="scr" id="p-parking" role="tabpanel" hidden></div>
+<div class="scr" id="p-service" role="tabpanel" hidden></div>
+<div class="scr" id="p-mechanics" role="tabpanel" hidden><label>What do you need?<select id="need"></select></label><label>How far? <span id="farv"></span><input type="range" id="far" min="1" max="10" step=".5" value="5"></label><div id="shops" style="display:grid;gap:10px"></div></div>
+<div class="tabs" role="tablist"></div>
+</div></div></div>
+<p class="meta" style="margin-top:14px">This is a rebuild for the web, not the original app. The shops, streets and service dates are made up.</p></div>
+
+<section><div class="wrap two"><h2>Built around five drivers</h2><div><dl class="facts">
+<div><dt>Stressed Out Sam</dt><dd>Wants to know what the light means, right now</dd></div><div><dt>Forgetful Frank</dt><dd>Can never find his car</dd></div><div><dt>Chill Guy David</dt><dd>Wants his service history without the hassle</dd></div><div><dt>Danger Danny</dt><dd>Needs a reliable mechanic nearby</dd></div><div><dt>Racer Randy</dt><dd>Looks for performance shops by the part he needs</dd></div></dl></div></div></section>
+
+<section style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap"><h2>How a photo becomes an answer</h2><div class="steps"><div><h3>Take the photo</h3><p class="soft">The React Native and Expo app opens the camera, or you pick a picture you already have.</p></div><div><h3>Recognize it</h3><p class="soft">Google Cloud Vision and Vertex AI work out which symbol it is.</p></div><div><h3>Explain it</h3><p class="soft">The app shows what it means, how serious it is and what to do.</p></div><div><h3>Get help</h3><p class="soft">One tap goes to nearby mechanics on Google Maps.</p></div></div></div></section>
+
+<section><div class="wrap two"><div><h2>The real app</h2><p class="soft" style="margin-top:16px;max-width:26em">Screens from the version our team of five built, January to April 2025. We tested components, search and navigation with Jest, then walked through every flow by hand.</p><div class="links" style="margin-top:24px"><a class="btn" href="https://github.com/nahian-sajid/nahianport/blob/main/public/projects/carcare/CarCare-Final-Presentation.pdf">See the presentation</a></div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center;background:#fff;border-radius:20px;padding:20px;border:1px solid var(--line)"><img src="../projects/img/symbols-flow.webp" width="754" height="720" alt="Symbols list and check engine details" style="height:auto;grid-column:1/-1" loading="lazy"><img src="../projects/img/parking-flow.webp" width="637" height="793" alt="Saved parking spot on a map" style="height:auto" loading="lazy"><img src="../projects/img/service-history.webp" width="505" height="773" alt="Service history" style="height:auto" loading="lazy"></div></div></section>
+
+<section style="padding-top:0"><div class="wrap two"><h2>What came next on our list</h2><div class="prose"><p>Sync service history and accounts through Firebase, instead of keeping them on the phone.</p><p>Recognize more symbols from more car makers.</p><p>Smooth out the screens and the moves between them.</p></div></div></section>
+</main>
+<script>
+(() => {
+const $ = id => document.getElementById(id), NS = "http://www.w3.org/2000/svg", calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const L = [
+ ["Check engine", "Medium to high", "mid", "Something in the engine or exhaust system isn't right. It can be as small as a loose gas cap.", "Check the gas cap. If the light is flashing, stop driving and get it diagnosed.", "M-34-10H-22V-22H10L22-10H34V20H20L10 30H-16L-24 20H-34ZM-10-22V-32H-20M-10-32H4", "#e2ab4c", 175, 330],
+ ["Oil pressure", "High", "hi", "The engine may not be getting enough oil. Driving on can destroy it.", "Pull over safely, switch off and check the oil level.", "M-38-4L-24-12H14L36-24L40-18L18 18H-24V-4M-10-12V-22M-18-22H-2M42-4V4", "#ff6f61", 325, 330],
+ ["Battery", "Medium", "mid", "The battery isn't charging properly. The car may run for a while, then stop.", "Turn off what you don't need and get the charging system checked soon.", "M-34-16H34V24H-34ZM-24-16V-26H-10V-16M10-16V-26H24V-16M-22 4H-8M8 4H22M15-3V11", "#ff6f61", 475, 330],
+ ["Coolant temperature", "High", "hi", "The engine is overheating.", "Pull over safely, switch off and let it cool. Don't open the radiator cap while it's hot.", "M0-32V8M0-32H10M0-20H10M0-8H10M-8 14A9 9 0 1 0 8 14L6 6V-30A6 6 0 0 0-6-30V6ZM-38 26Q-30 18-22 26M22 26Q30 18 38 26", "#ff6f61", 625, 330],
+ ["Brake system", "High", "hi", "The parking brake may be on, or there's a fault in the brakes.", "Release the parking brake. If the light stays on, don't keep driving.", "M0-26A26 26 0 1 0 .1-26M-34-18A40 40 0 0 0-34 18M34-18A40 40 0 0 1 34 18M0-13V4M0 13V13.5", "#ff6f61", 250, 470],
+ ["Tire pressure", "Medium", "mid", "At least one tire is low.", "Check all four tires and fill them to the number on the driver's door frame.", "M-20-28C-40-4-36 14-22 26H22C36 14 40-4 20-28M0-18V6M0 15V15.5M-14 26V32M0 26V32M14 26V32", "#e2ab4c", 550, 470]];
+const el = (n, a, p) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p?.append(e); return e; };
+const h = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+// Dashboard
+const dash = $("dash"); el("path", { d: "M60 590V300Q60 90 270 90H530Q740 90 740 300V590Z", fill: "#0e110f", stroke: "#3a473e", "stroke-width": 3 }, dash);
+for (const cx of [250, 550]) { for (let i = 0; i <= 20; i++) { const a = Math.PI * (1 + i / 20), r = i % 5 ? 98 : 90; el("path", { d: `M${cx + 106 * Math.cos(a)} ${250 + 106 * Math.sin(a)}L${cx + r * Math.cos(a)} ${250 + r * Math.sin(a)}`, stroke: "#718076", "stroke-width": i % 5 ? 2 : 4 }, dash); } const n = el("path", { d: `M${cx} 250L${cx - 78} 212`, stroke: "#5fd296", "stroke-width": 5, "stroke-linecap": "round" }, dash); el("circle", { cx, cy: 250, r: 9, fill: "#5fd296" }, dash); }
+L.forEach((l, i) => { const q = el("g", { transform: `translate(${l[7]} ${l[8]})`, tabindex: 0, role: "button", "aria-label": `Scan the ${l[0].toLowerCase()} light`, style: "cursor:pointer" }, dash); el("rect", { x: -58, y: -52, width: 116, height: 104, rx: 14, fill: "transparent" }, q); el("path", { d: l[5], class: "lamp", stroke: l[6] }, q); q.addEventListener("click", () => go(i)); q.addEventListener("focus", () => go(i)); });
+const F = $("finder"); let cur = -1, manual = 0;
+const spot = i => { const m = dash.getScreenCTM(), r = dash.parentNode.getBoundingClientRect(), p = new DOMPoint(L[i][7], L[i][8]).matrixTransform(m); return [p.x - r.left, p.y - r.top]; };
+function at(x, y) { F.style.left = x + "px"; F.style.top = y + "px"; }
+function go(i) { manual = Date.now(); at(...spot(i)); lock(i); }
+function lock(i) { if (i === cur) return; cur = i; F.classList.toggle("lock", i >= 0); const p = $("p-symbols"); p.replaceChildren(); if (i < 0) { p.append(h("strong", "", "Looking for a symbol"), h("small", "", "Hold the frame over a dashboard light.")); return; } const l = L[i], s = document.createElementNS(NS, "svg"); s.setAttribute("viewBox", "-48 -42 96 84"); s.style.cssText = "width:110px;height:96px;justify-self:center;fill:none;stroke:#1b1f1c;stroke-width:4;stroke-linecap:round;stroke-linejoin:round"; el("path", { d: l[5] }, s); const n = h("strong", "", l[0]); n.style.cssText = "font-size:22px;line-height:1.2"; const b = h("button", "cta", "Find a mechanic"); b.onclick = () => tab("mechanics"); p.append(s, n, h("span", "sev " + l[2], "Severity: " + l[1].toLowerCase()), h("p", "", l[3]), h("p", "", l[4]), b); p.scrollTop = 0; p.lastChild.previousSibling.style.fontWeight = 600; }
+$("s-symbols").addEventListener("pointermove", e => { manual = Date.now(); const r = $("s-symbols").getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = -1, bd = 62 * r.width / 800 + 12; L.forEach((_, i) => { const [a, b] = spot(i), d = Math.hypot(a - x, b - y); if (d < bd) bd = d, best = i; }); best >= 0 ? at(...spot(best)) : at(x, y); lock(best); });
+// Tabs
+const T = [["symbols", "Symbols", "M4 7h3l2-3h6l2 3h3v12H4zM12 10a3.5 3.5 0 1 0 .1 0"], ["parking", "Parking", "M12 21s7-6 7-12A7 7 0 0 0 5 9c0 6 7 12 7 12zM12 7a2.4 2.4 0 1 0 .1 0"], ["service", "Service", "M6 3h12v18H6zM9 8h6M9 12h6M9 16h3"], ["mechanics", "Mechanics", "M14 6a4 4 0 0 1 5-3l-2.500 3 2 2 3-2a4 4 0 0 1-5.500 4.500L8 18.500A2 2 0 0 1 5.500 16L13.500 8z"]];
+T.forEach(([k, n, d], i) => { const b = h("button"); b.role = "tab"; b.id = "t-" + k; b.setAttribute("aria-controls", "p-" + k); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`; b.append(n); b.onclick = () => tab(k); b.onkeydown = e => { const s = { ArrowRight: 1, ArrowLeft: 3 }[e.key]; if (s) { const q = T[(i + s) % 4][0]; tab(q); $("t-" + q).focus(); } }; document.querySelector(".tabs").append(b); $("p-" + k).setAttribute("aria-labelledby", b.id); });
+let now; function tab(k) { now = k; T.forEach(([q, n]) => { const on = q === k; $("s-" + q).hidden = $("p-" + q).hidden = !on; $("t-" + q).setAttribute("aria-selected", on); $("t-" + q).tabIndex = on ? 0 : -1; if (on) $("title").textContent = n; }); if (k === "parking") city(); if (k === "service") service(); if (k === "mechanics") shops(); }
+// Parking: walk a street grid, breadth-first route back to the car
+const GX = 9, GY = 7, block = (x, y) => (x * 7 + y * 13) % 11 === 0; let me = [1, 1], car = null, trail = [], walking = 0;
+const open = (x, y) => x >= 0 && y >= 0 && x < GX && y < GY;
+const edge = (a, b) => !(block(a[0], a[1]) && b[0] === a[0] + 1) && !(block(b[0], b[1]) && a[0] === b[0] + 1);
+function route(a, b) { const key = p => p[1] * GX + p[0], from = { [key(a)]: null }, q = [a]; while (q.length) { const p = q.shift(); if (p[0] === b[0] && p[1] === b[1]) { const r = []; for (let c = p; c; c = from[key(c)]) r.unshift(c); return r; } for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const n = [p[0] + dx, p[1] + dy]; if (open(...n) && !(key(n) in from) && edge(p, n)) from[key(n)] = p, q.push(n); } } return [a]; }
+const grid = () => { const c = $("city"), W = c.clientWidth, H = c.clientHeight, sx = (W - 80) / (GX - 1), sy = (H - 130) / (GY - 1); return { W, H, p: ([x, y]) => [40 + x * sx, 90 + y * sy], sx, sy }; };
+function city() {
+  const c = $("city"), { W, H, p } = grid(), d = devicePixelRatio || 1; if (!W) return; c.width = W * d; c.height = H * d; const x = c.getContext("2d"); x.scale(d, d); x.fillStyle = "#202823"; x.fillRect(0, 0, W, H); x.lineCap = x.lineJoin = "round";
+  const seg = (a, b, s, w) => { x.strokeStyle = s; x.lineWidth = w; x.beginPath(); x.moveTo(...p(a)); x.lineTo(...p(b)); x.stroke(); };
+  for (let i = 0; i < GX; i++) for (let j = 0; j < GY; j++) { if (i + 1 < GX && edge([i, j], [i + 1, j])) seg([i, j], [i + 1, j], "#47534b", 14); if (j + 1 < GY) seg([i, j], [i, j + 1], "#47534b", 14); }
+  const back = car && route(me.map(Math.round), car); if (back?.length > 1) { x.strokeStyle = "#7db7ff"; x.lineWidth = 6; x.setLineDash([2, 12]); x.beginPath(); back.forEach((q, i) => i ? x.lineTo(...p(q)) : x.moveTo(...p(me))); x.stroke(); x.setLineDash([]); }
+  if (car) { const [a, b] = p(car); x.fillStyle = "#7db7ff"; x.beginPath(); x.arc(a, b - 20, 15, Math.PI * .85, Math.PI * .15); x.lineTo(a, b); x.fill(); x.fillStyle = "#101411"; x.beginPath(); x.arc(a, b - 21, 5, 0, 7); x.fill(); }
+  const [a, b] = p(me); x.fillStyle = "#5fd296"; x.strokeStyle = "#101411"; x.lineWidth = 4; x.beginPath(); x.arc(a, b, 11, 0, 7); x.fill(); x.stroke(); if (!walking) parkui(back);
+}
+function parkui(back) { const s = $("p-parking"); s.replaceChildren(); const b = h("button", "cta", car ? "Save a new spot here" : "Save my parking spot"); b.onclick = () => { car = me.map(Math.round); $("ctip").textContent = "Saved. Now walk away from it."; city(); }; if (!car) s.append(h("strong", "", "No spot saved"), h("small", "", "Standing next to your car? Save it before you walk off."), b); else { const m = (back.length - 1) * 80, i = h("div", "card"); i.append(h("strong", "", m ? `Your car is ${m} m away` : "You're at your car"), h("small", "", m ? `About ${Math.max(1, Math.round(m / 80))} min on foot, by street` : "Walk away and I'll keep track.")); s.append(i); if (m) { const g = h("button", "cta", "Walk me back"); g.onclick = () => walk(car); s.append(g); } b.className = "plain"; s.append(b); } }
+function walk(to) { const r = route(me.map(Math.round), to), id = ++trail.n; let i = 0; if (r.length < 2) return; walking = 1; let t0; const stepf = t => { if (id !== trail.n) return; t0 ??= t; const q = calm ? r.length : (t - t0) / 170; if (q >= r.length - 1) { me = to.slice(); walking = 0; city(); return; } i = Math.floor(q); const k = q - i; me = [r[i][0] + (r[i + 1][0] - r[i][0]) * k, r[i][1] + (r[i + 1][1] - r[i][1]) * k]; city(); requestAnimationFrame(stepf); }; requestAnimationFrame(stepf); }
+trail.n = 0;
+$("city").onclick = e => { const r = $("city").getBoundingClientRect(), { sx, sy } = grid(); me = me.map(Math.round); walk([Math.max(0, Math.min(GX - 1, Math.round((e.clientX - r.left - 40) / sx))), Math.max(0, Math.min(GY - 1, Math.round((e.clientY - r.top - 90) / sy)))]); };
+// Service
+const S = [["Oil change", 60000, 8000], ["Tire rotation", 62000, 10000], ["Brake check", 58000, 20000]], f = n => n.toLocaleString("en-CA");
+function service() { const k = +$("km").value; $("odo").textContent = f(k) + " km"; const s = $("p-service"); s.replaceChildren(h("strong", "", "Active services")); S.forEach(v => { const left = v[1] + v[2] - k, c = h("div", "card"); c.append(h("strong", "", v[0]), h("small", "", `Last done at ${f(v[1])} km`), h("span", "sev " + (left <= 0 ? "hi" : left < 2000 ? "mid" : ""), left <= 0 ? `Overdue by ${f(-left)} km` : `Due in ${f(left)} km`)); if (left < 2000) { const b = h("button", "plain", "Mark as done"); b.style.marginTop = "8px"; b.onclick = () => { v[1] = k; service(); }; c.append(b); } s.append(c); }); }
+$("km").oninput = service;
+// Mechanics
+const M = [["Northside Auto", 2.4, 60, "Engine Oil Battery"], ["Prairie Brake", 3.1, 175, "Brakes Tires"], ["Foothills Garage", 4.2, 290, "Engine Brakes Cooling"], ["Cedar Tire", 5.2, 220, "Tires"], ["Bow Performance", 6.9, 100, "Engine Performance"], ["Summit Motors", 8.4, 330, "Engine Oil Cooling Battery Brakes Tires"]];
+["Engine", "Oil", "Battery", "Brakes", "Tires", "Cooling", "Performance"].forEach(n => $("need").append(new Option(n)));
+function shops() { const need = $("need").value, far = +$("far").value, hit = M.filter(m => m[1] <= far && m[3].includes(need)); $("farv").textContent = far + " km"; $("shops").replaceChildren(...(hit.length ? hit.map(m => { const c = h("div", "card"); c.append(h("strong", "", m[0]), h("small", "", m[1] + " km away")); return c; }) : [h("small", "", `No ${need.toLowerCase()} shop within ${far} km. Try going further.`)]));
+  const c = $("radar"), W = c.clientWidth, H = c.clientHeight, d = devicePixelRatio || 1; if (!W) return; c.width = W * d; c.height = H * d; const x = c.getContext("2d"); x.scale(d, d); const cx = W / 2, cy = H / 2, k = (Math.min(W, H) / 2 - 30) / 10; x.strokeStyle = "#2f3a33"; x.lineWidth = 1.5; for (let q = 2; q <= 14; q += 2) { x.beginPath(); x.arc(cx, cy, q * k, 0, 7); x.stroke(); } x.fillStyle = "rgba(95,210,150,.16)"; x.strokeStyle = "#5fd296"; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, far * k, 0, 7); x.fill(); x.stroke(); x.font = "500 17px Plex,sans-serif"; x.textAlign = "center"; M.forEach(m => { const a = m[2] * Math.PI / 180, X = cx + m[1] * k * Math.cos(a), Y = cy + m[1] * k * Math.sin(a), on = hit.includes(m); x.fillStyle = on ? "#e2ab4c" : "#5d6a61"; x.beginPath(); x.arc(X, Y, on ? 11 : 7, 0, 7); x.fill(); if (on) { x.fillStyle = "#e8ede6"; const w = x.measureText(m[0]).width / 2; x.fillText(m[0], Math.max(w + 8, Math.min(W - w - 8, X)), Y - 20); } }); x.fillStyle = "#5fd296"; x.beginPath(); x.arc(cx, cy, 9, 0, 7); x.fill(); x.fillStyle = "#e8ede6"; x.fillText("You", cx, cy + 32); }
+$("need").onchange = $("far").oninput = shops;
+addEventListener("resize", () => tab(now)); lock(-2); cur = -9; lock(-1); tab("symbols"); setTimeout(() => { if (!manual) go(0); }, 1200);
+})();
+</script>
+
+<footer class="next"><div class="wrap"><p class="soft">Next project</p><a href="../kidney/">Kidney disease prediction</a></div></footer>
+</body>
+</html>

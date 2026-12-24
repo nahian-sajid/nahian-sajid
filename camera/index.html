@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Camera that reports in | Nahian Sajid</title>
+<meta name="description" content="Object detection that runs on the device and sends only the results.">
+<meta property="og:title" content="Camera that reports in">
+<meta property="og:description" content="Object detection that runs on the device and sends only the results.">
+<meta property="og:url" content="https://nahian-sajid.github.io/nahian-sajid/camera/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='4' width='20' height='24' rx='3' fill='%2317784a'/%3E%3Cpath d='M2 10h4M2 16h4M2 22h4M26 10h4M26 16h4M26 22h4' stroke='%2317784a' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../site/page.css">
+</head>
+<body>
+<header class="wrap top"><a href="https://github.com/nahian-sajid"><strong>Nahian Sajid</strong></a><a href="mailto:nahiantra@gmail.com">Email me</a></header>
+<style>
+.cam{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr)}
+.view{position:relative;background:var(--faint);aspect-ratio:4/3;min-height:100%;width:100%}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.controls label{white-space:nowrap}
+.feed{border-left:1px solid var(--line);display:grid;grid-template-rows:auto 1fr auto;min-height:0}
+#msgs{height:300px;overflow:hidden;font-size:15px;line-height:1.6;display:grid;align-content:start;gap:14px}
+#msgs pre{margin:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}#msgs pre+pre{opacity:.55}#msgs pre+pre+pre{opacity:.3}
+.cmp{border-top:1px solid var(--line);display:grid;gap:12px}
+.cmp div{display:flex;justify-content:space-between;gap:16px}.cmp b{font-variant-numeric:tabular-nums}
+.controls{border-top:1px solid var(--line);justify-content:space-between}
+.controls label{display:flex;gap:12px;align-items:center;flex:0 1 300px}
+#state{min-height:1.6em}
+.pipe{display:block;width:100%;height:auto;margin-top:40px}
+.pipe path{stroke:var(--line);stroke-width:3;fill:none}.pipe .p{stroke:var(--accent);stroke-width:5;stroke-linecap:round;stroke-dasharray:14 400;animation:p 2.6s linear infinite}
+@keyframes p{from{stroke-dashoffset:14}to{stroke-dashoffset:-170}}
+.pipe rect{fill:var(--panel);stroke:var(--ink);stroke-width:2.5}.pipe text{fill:var(--ink);font:600 21px Plex,sans-serif;text-anchor:middle}.pipe .s{fill:var(--soft);font-weight:500;font-size:18px}
+.flow{display:none}@media(max-width:700px){.pipe{display:none}.flow{display:grid;gap:12px;margin:28px 0 0;padding-left:1.3em}}@media(max-width:900px){.view{min-height:0}.cam{grid-template-columns:minmax(0,1fr)}.feed{border-left:0;border-top:1px solid var(--line)}#msgs{height:210px}}
+</style>
+<main>
+<div class="wrap head"><h1>Camera that reports in</h1><p class="lead">Most smart cameras send you video. This one looks for itself and sends a short note about what it saw. Try it on a photo, or point your own camera at something.</p></div>
+<div class="wrap"><div class="stage">
+<div class="cam"><div class="view"><canvas id="v" width="640" height="480" role="img" aria-label="Picture with detected objects outlined"></canvas></div>
+<div class="feed"><div class="pad" style="padding-bottom:0"><h3>What gets sent</h3></div><div class="pad"><div id="msgs" class="mono" aria-live="off"></div></div>
+<div class="cmp pad"><div><span class="soft">One raw video frame</span><b id="raw">0</b></div><div><span class="soft">This message</span><b id="msg">0</b></div><div><span class="soft">Smaller by</span><b id="ratio" style="color:var(--accent)">0</b></div></div></div></div>
+<div class="row pad controls"><div class="row"><button data-src="chelsea" aria-pressed="true">Cat</button><button data-src="coffee">Coffee</button><button id="live">Use my camera</button></div>
+<label>Sure enough <input type="range" id="thr" min="20" max="90" value="50" aria-label="Minimum confidence"><b class="mono" id="thrv">50%</b></label></div>
+</div><p id="state" class="meta" role="status" style="margin-top:14px">Loading the detector.</p>
+<p class="meta">Your camera picture stays on your device. Nothing is uploaded or saved.</p></div>
+
+<section><div class="wrap"><h2>From light to a message</h2>
+<svg class="pipe" viewBox="0 0 1200 170" role="img" aria-label="Camera to YOLO on the Pi, to the MQTT broker, to the host computer"><path d="M220 70H330M540 70H650M860 70H970"/><path class="p" d="M220 70H330"/><path class="p" d="M540 70H650"/><path class="p" d="M860 70H970"/><rect x="10" y="30" width="210" height="80" rx="12"/><rect x="330" y="30" width="210" height="80" rx="12"/><rect x="650" y="30" width="210" height="80" rx="12"/><rect x="970" y="30" width="220" height="80" rx="12"/><text x="115" y="77">Camera</text><text x="435" y="77">YOLO</text><text x="755" y="77">MQTT</text><text x="1080" y="77">Host computer</text><text class="s" x="275" y="150">on the Raspberry Pi 4</text><text class="s" x="755" y="150">over the network</text><text class="s" x="1080" y="150">live view</text></svg><ol class="flow"><li>The camera takes a frame.</li><li>YOLO finds the objects, on the Raspberry Pi 4.</li><li>MQTT carries the message over the network.</li><li>The host computer shows it live.</li></ol>
+</div></section>
+
+<section style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap two"><h2>Why do it on the device?</h2><div class="prose">
+<p><strong>Privacy.</strong> The picture never has to leave the room. Only words and numbers do.</p>
+<p><strong>Bandwidth.</strong> A message is thousands of times smaller than a raw frame, so a weak connection is enough.</p>
+<p><strong>Many listeners.</strong> With MQTT, the Pi publishes once to a topic. Any computer that cares subscribes, and the Pi doesn't need to know who they are.</p>
+<p><strong>The catch.</strong> A Pi has a fraction of a PC's power, so the model has to be small and the frame rate is lower.</p></div></div></section>
+
+<section><div class="wrap two"><h2>What I built</h2><div><dl class="facts"><div><dt>Hardware</dt><dd>Raspberry Pi 4 and a camera</dd></div><div><dt>Detection</dt><dd>YOLO, in real time on the Pi</dd></div><div><dt>Messages</dt><dd>MQTT over Wi-Fi to a host computer</dd></div><div><dt>Host</dt><dd>Shows the results live</dd></div><div><dt>When</dt><dd>January to March 2025, in Python</dd></div></dl>
+<p class="meta" style="margin-top:20px">The original ran YOLO on a Pi. This page runs a similar small detector, SSD MobileNet, in your browser. Photos from scikit-image.</p></div></div></section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js" defer></script>
+<script type="module">
+const $ = id => document.getElementById(id), cv = $("v"), g = cv.getContext("2d");
+const col = v => { const d = document.createElement("i"); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; };
+let model, src, found = [], stream, busy = false, lastSent = 0, prev = "";
+const say = t => $("state").textContent = t, f = n => n.toLocaleString("en-CA");
+const size = s => [s.videoWidth || s.naturalWidth, s.videoHeight || s.naturalHeight];
+function place(s) { const [w, h] = size(s), k = Math.max(640 / w, 480 / h); return [(640 - w * k) / 2, (480 - h * k) / 2, k]; }
+function paint() {
+  if (!src) return; const [x, y, k] = place(src), [w, h] = size(src); g.drawImage(src, x, y, w * k, h * k); g.lineWidth = 4; g.font = "600 20px Plex,sans-serif"; g.textBaseline = "middle";
+  found.filter(o => o.score >= $("thr").value / 100).forEach((o, i) => { const c = col(i % 2 ? "--amber" : "--accent"); let bx = x + o.bbox[0] * k, by = y + o.bbox[1] * k, r = Math.min(637, bx + o.bbox[2] * k), b = Math.min(477, by + o.bbox[3] * k); bx = Math.max(3, bx); by = Math.max(3, by); g.strokeStyle = c; g.strokeRect(bx, by, r - bx, b - by); const t = `${o.class} ${Math.round(o.score * 100)}%`, tw = g.measureText(t).width + 18; g.fillStyle = c; g.fillRect(bx - 2, by - 2, tw, 32); g.fillStyle = col("--on"); g.fillText(t, bx + 7, by + 15); });
+}
+function send(force) {
+  const now = Date.now(); if (!force && now - lastSent < 700) return; lastSent = now; const [w, h] = size(src);
+  const list = found.filter(o => o.score >= $("thr").value / 100).map(o => ({ object: o.class, score: +o.score.toFixed(2), box: o.bbox.map(n => Math.round(n)) }));
+  const body = JSON.stringify({ time: new Date(now).toISOString().slice(11, 19), seen: list }), bytes = new TextEncoder().encode(body).length, raw = w * h * 3;
+  const p = document.createElement("pre"); p.textContent = "topic camera/seen\n" + body.replaceAll(",\"", ", \"").replaceAll("\":", "\": "); $("msgs").prepend(p); while ($("msgs").children.length > 3) $("msgs").lastChild.remove();
+  $("raw").textContent = f(raw) + " bytes"; $("msg").textContent = f(bytes) + " bytes"; $("ratio").textContent = f(Math.round(raw / bytes)) + " times";
+}
+async function look(force) { if (!model || !src || busy) return; busy = true; const s = src, t = performance.now(); try { const r = await model.detect(s, 12, .2); if (s === src) { found = r; paint(); send(force); say(`Looked once in ${Math.round(performance.now() - t)} ms on this device.`); } } finally { busy = false; } }
+async function photo(n) { halt(); const im = new Image(); im.src = n + ".webp"; await im.decode(); src = im; found = []; paint(); if (model) { await look(true); } }
+function halt() { stream?.getTracks().forEach(t => t.stop()); stream = null; $("live").textContent = "Use my camera"; $("live").setAttribute("aria-pressed", false); }
+const press = b => document.querySelectorAll("[data-src]").forEach(q => q.setAttribute("aria-pressed", q === b));
+document.querySelectorAll("[data-src]").forEach(b => b.onclick = () => { press(b); photo(b.dataset.src); });
+$("live").onclick = async () => {
+  if (stream) { const b = document.querySelector("[data-src]"); press(b); return photo(b.dataset.src); }
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 640 }, height: { ideal: 480 } } }); }
+  catch { return say("No camera, or permission was turned down. The photos still work."); }
+  const v = document.createElement("video"); v.muted = v.playsInline = true; v.srcObject = stream; await v.play(); src = v; found = []; press(null); $("live").textContent = "Stop camera"; $("live").setAttribute("aria-pressed", true);
+  const mine = stream; const loop = async () => { if (stream !== mine) return; paint(); look(); requestAnimationFrame(loop); }; loop();
+};
+$("thr").oninput = () => { $("thrv").textContent = $("thr").value + "%"; paint(); if (model) send(true); };
+let begun; await photo("chelsea");
+addEventListener("load", start); if (document.readyState === "complete") start();
+async function start() { if (begun) return; begun = 1; try { model = await cocoSsd.load({ base: "lite_mobilenet_v2" }); await look(true); } catch (e) { console.error(e); say("The detector couldn't load. Check your connection and refresh."); } }
+</script>
+
+<footer class="next"><div class="wrap"><p class="soft">Next project</p><a href="../testbench/">Chip test bench</a></div></footer>
+</body>
+</html>

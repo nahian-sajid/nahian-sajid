@@ -1,0 +1,33 @@
+"""Wraps each project's body.html in the shared page: python site/build.py"""
+from pathlib import Path
+ROOT = Path(__file__).parent.parent
+PAGES = [
+    ("carcare", "CarCare", "Scan a dashboard light, park a car and find your way back. A working version of the CarCare app in your browser."),
+    ("kidney", "Kidney disease prediction", "Shrink a neural network, train it live and time it on your own device."),
+    ("camera", "Camera that reports in", "Object detection that runs on the device and sends only the results."),
+    ("testbench", "Chip test bench", "Break a chip on purpose, then see how fast a test bench catches it."),
+]
+URL = "https://nahian-sajid.github.io/nahian-sajid"
+for i, (slug, name, desc) in enumerate(PAGES):
+    nslug, nname, _ = PAGES[(i + 1) % len(PAGES)]
+    body = (ROOT / slug / "body.html").read_text()
+    (ROOT / slug / "index.html").write_text(f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{name} | Nahian Sajid</title>
+<meta name="description" content="{desc}">
+<meta property="og:title" content="{name}">
+<meta property="og:description" content="{desc}">
+<meta property="og:url" content="{URL}/{slug}/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='4' width='20' height='24' rx='3' fill='%2317784a'/%3E%3Cpath d='M2 10h4M2 16h4M2 22h4M26 10h4M26 16h4M26 22h4' stroke='%2317784a' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../site/page.css">
+</head>
+<body>
+<header class="wrap top"><a href="https://github.com/nahian-sajid"><strong>Nahian Sajid</strong></a><a href="mailto:nahiantra@gmail.com">Email me</a></header>
+{body}
+<footer class="next"><div class="wrap"><p class="soft">Next project</p><a href="../{nslug}/">{nname}</a></div></footer>
+</body>
+</html>
+""")

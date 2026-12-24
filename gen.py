@@ -321,7 +321,7 @@ def card_carcare(t):
     o.append(f'<g class="br">{path("M66 60V38H88M152 38H174V60M66 124V146H88M152 146H174V124", t["accent"], 3.5)}</g>')
     css.append(".br{animation:br 9s cubic-bezier(.6,0,.2,1) infinite}@keyframes br{0%,30%{transform:none}35%,63%{transform:translateX(180px)}68%,96%{transform:translateX(360px)}100%{transform:none}}")
     return card(t, "CarCare", ["Point your phone at a dashboard light and it", "tells you what it means. Remembers your parking."],
-                "React Native \u00b7 TensorFlow \u00b7 Firebase", "".join(o), "".join(css))
+                "React Native \u00b7 Expo \u00b7 Google Cloud", "".join(o), "".join(css))
 
 
 def card_ckd(t):

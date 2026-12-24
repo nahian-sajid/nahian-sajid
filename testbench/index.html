@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chip test bench | Nahian Sajid</title>
+<meta name="description" content="Break a chip on purpose, then see how fast a test bench catches it.">
+<meta property="og:title" content="Chip test bench">
+<meta property="og:description" content="Break a chip on purpose, then see how fast a test bench catches it.">
+<meta property="og:url" content="https://nahian-sajid.github.io/nahian-sajid/testbench/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='4' width='20' height='24' rx='3' fill='%2317784a'/%3E%3Cpath d='M2 10h4M2 16h4M2 22h4M26 10h4M26 16h4M26 22h4' stroke='%2317784a' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../site/page.css">
+</head>
+<body>
+<header class="wrap top"><a href="https://github.com/nahian-sajid"><strong>Nahian Sajid</strong></a><a href="mailto:nahiantra@gmail.com">Email me</a></header>
+<style>
+.tb{display:grid;grid-template-columns:300px minmax(0,1fr)}
+.side{border-right:1px solid var(--line);display:grid;gap:28px;align-content:start}
+.side fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}.side legend{padding:0;margin-bottom:10px;font-weight:600}
+.side button{justify-content:flex-start;text-align:left}
+.wave{display:block;width:100%;height:230px}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--line)}
+.nums div{padding:16px 20px;border-left:1px solid var(--line)}.nums div:first-child{border:0}
+.nums b{display:block;font-size:clamp(24px,2.6vw,34px);font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
+.nums span{color:var(--soft);font-size:16px}
+.bot{display:grid;grid-template-columns:272px minmax(0,1fr);gap:32px}
+#cov{width:272px;height:272px;image-rendering:pixelated;border-radius:6px;background:var(--faint)}
+#log{height:236px;overflow:auto;font-size:15px;line-height:1.75;white-space:pre}
+.bad{color:var(--red)}.ok{color:var(--soft)}
+#verdict{min-height:3.1em;font-size:20px;line-height:1.4}
+@media(max-width:960px){.tb{grid-template-columns:minmax(0,1fr)}.side{border-right:0;border-bottom:1px solid var(--line)}.bot{grid-template-columns:minmax(0,1fr)}.nums{grid-template-columns:1fr 1fr}.nums div:nth-child(3){border-left:0}.nums div:nth-child(n+3){border-top:1px solid var(--line)}}
+</style>
+<main>
+<div class="wrap head"><h1>Chip test bench</h1><p class="lead">A chip can't be patched after it's made, so you test it before. Break this one on purpose, then see how fast the test bench catches it.</p></div>
+<div class="wrap"><div class="stage tb">
+<div class="side pad">
+<fieldset id="bugs"><legend>Break the multiplier</legend>
+<button data-bug="none" aria-pressed="true">Leave it working</button>
+<button data-bug="stuck">Bit 3 stuck at 1</button>
+<button data-bug="sign">Lost minus sign</button>
+<button data-bug="corner">One bad corner</button>
+</fieldset>
+<fieldset id="modes"><legend>Choose the inputs</legend>
+<button data-mode="corners" aria-pressed="true">Corners, then random</button>
+<button data-mode="random">Random only</button>
+</fieldset>
+<div class="row"><button class="go" id="run">Run tests</button><button id="reset">Reset</button></div>
+</div>
+<div>
+<canvas class="wave" id="wave" role="img" aria-label="Waveform of the most recent tests"></canvas>
+<div class="nums"><div><b id="n">0</b><span>tests run</span></div><div><b id="f">0</b><span>wrong answers</span></div><div><b id="c">0%</b><span>input space touched</span></div><div><b id="first">None</b><span>first caught at test</span></div></div>
+<div class="pad"><p id="verdict" role="status">Pick a fault and run it. The bench doesn't know which one you chose.</p>
+<div class="bot" style="margin-top:24px"><canvas id="cov" width="16" height="16" role="img" aria-label="Map of which input ranges have been tested"></canvas>
+<div><h3>Scoreboard</h3><div id="log" class="mono" tabindex="0" aria-label="Scoreboard log"></div></div></div></div>
+</div></div></div>
+
+<section><div class="wrap"><h2>Four parts, one job each</h2><div class="steps">
+<div><h3>Generator</h3><p class="soft">Makes the inputs. Mostly random, plus the corner cases where chips tend to fail: 0, 1, −1, 127 and −128.</p></div>
+<div><h3>Driver</h3><p class="soft">Puts those inputs on the chip's pins at the right clock edge.</p></div>
+<div><h3>Monitor</h3><p class="soft">Watches the pins and records what the chip did. It never changes anything.</p></div>
+<div><h3>Scoreboard</h3><p class="soft">Works out the right answer itself and compares. Nobody types in expected results.</p></div>
+</div></div></section>
+
+<section style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap two"><h2>Why random isn't enough</h2><div class="prose">
+<p>Two signed 8-bit inputs have 65,536 combinations. Choose "One bad corner" and only one of them is wrong: −128 × −128.</p>
+<p>With random inputs alone, you'd need about 45,000 tests for a coin-flip chance of hitting it. With corner cases first, it shows up in the first 25.</p>
+<p>That's why the real bench checked random and corner-case scenarios together.</p></div></div></section>
+
+<section><div class="wrap two"><div><h2>What I built</h2></div><div>
+<dl class="facts"><div><dt>Written in</dt><dd>SystemVerilog, run in QuestaSim</dd></div><div><dt>Structure</dt><dd>Separate driver, monitor, generator and scoreboard</dd></div><div><dt>Checking</dt><dd>Self-checking, with no hard-coded expected values</dd></div><div><dt>Automation</dt><dd>Shell scripts run the simulation and the full regression</dd></div><div><dt>When</dt><dd>October to November 2025</dd></div></dl>
+<p class="meta" style="margin-top:20px">The version on this page is a rebuild in JavaScript, so you can try the idea without QuestaSim.</p></div></div></section>
+</main>
+<script>
+(() => {
+const $ = id => document.getElementById(id), css = n => getComputedStyle(document.body).getPropertyValue(n);
+const col = v => { const d = document.createElement("i"); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; };
+const EDGE = [-128, -1, 0, 1, 127], corners = EDGE.flatMap(a => EDGE.map(b => [a, b]));
+const s16 = n => (n << 16) >> 16;
+const chip = { none: (a, b) => a * b, stuck: (a, b) => s16(a * b | 8), sign: (a, b) => a < 0 && b < 0 ? s16(-(a * b)) : a * b, corner: (a, b) => a === -128 && b === -128 ? -16384 : a * b };
+let bug = "none", mode = "corners", tests, fails, first, seen, hist, running = false, timer;
+const fmt = n => n.toLocaleString("en-CA").replace("-", "\u2212");
+function reset() { stop(); tests = fails = 0; first = null; seen = new Uint32Array(256); hist = []; $("log").textContent = ""; $("verdict").textContent = "Pick a fault and run it. The bench doesn't know which one you chose."; draw(); }
+function one() {
+  const r = () => Math.floor(Math.random() * 256) - 128;
+  const [a, b] = mode === "corners" && tests < corners.length ? corners[tests] : [r(), r()];
+  const got = chip[bug](a, b), want = a * b, ok = got === want; tests++;
+  seen[((b + 128) >> 4) * 16 + ((a + 128) >> 4)] += ok ? 1 : 1e6;
+  const t = { a, b, got, want, ok, n: tests }; hist.push(t); if (hist.length > 8) hist.shift();
+  if (!ok) { fails++; if (first === null) first = tests; if (fails <= 200) line(t); } else if (tests <= 40) line(t);
+}
+function line(t) { const e = document.createElement("div"); e.className = t.ok ? "ok" : "bad"; e.textContent = `#${t.n}  ${t.a} x ${t.b} = ${t.got}  ` + (t.ok ? "match" : `expected ${t.want}`); $("log").append(e); $("log").scrollTop = 1e6; }
+function draw() {
+  $("n").textContent = fmt(tests); $("f").textContent = fmt(fails); $("first").textContent = first === null ? "None" : fmt(first);
+  $("c").textContent = Math.round(seen.reduce((s, v) => s + (v > 0), 0) / 2.56) + "%";
+  const g = $("cov").getContext("2d"), A = col("--accent"), R = col("--red"); g.clearRect(0, 0, 16, 16);
+  seen.forEach((v, i) => { if (!v) return; g.globalAlpha = v >= 1e6 ? 1 : Math.min(1, .3 + v / 12); g.fillStyle = v >= 1e6 ? R : A; g.fillRect(i % 16, 15 - (i >> 4), 1, 1); });
+  const c = $("wave"), d = devicePixelRatio || 1, W = c.clientWidth, H = 230; c.width = W * d; c.height = H * d;
+  const x = c.getContext("2d"); x.scale(d, d); const small = W < 560, L = small ? 56 : 84, n = small ? 4 : 8, w = (W - L - 20) / n;
+  x.font = "500 15px PlexMono,monospace"; x.textBaseline = "middle"; x.lineWidth = 2;
+  ["clk", "a", "b", "out"].forEach((s, i) => { x.fillStyle = col("--soft"); x.fillText(s, 20, 44 + i * 48); });
+  x.strokeStyle = col("--soft"); x.beginPath(); x.moveTo(L, 56);
+  for (let i = 0; i < n * 2; i++) { const p = L + i * w / 2, y = i % 2 ? 56 : 32; x.lineTo(p, y); x.lineTo(p + w / 2, y); } x.stroke();
+  hist.slice(-n).forEach((t, i) => [["a", t.a], ["b", t.b], ["out", t.got]].forEach(([k, v], r) => {
+    const X = L + i * w, y = 92 + r * 48, bad = k === "out" && !t.ok; x.beginPath(); x.moveTo(X, y); x.lineTo(X + 7, y - 17); x.lineTo(X + w - 7, y - 17); x.lineTo(X + w, y); x.lineTo(X + w - 7, y + 17); x.lineTo(X + 7, y + 17); x.closePath();
+    x.fillStyle = bad ? R : col("--tint"); x.fill(); x.strokeStyle = bad ? R : A; x.stroke(); x.fillStyle = bad ? col("--on") : col("--ink"); x.textAlign = "center"; x.fillText(v, X + w / 2, y + 1); x.textAlign = "left"; }));
+}
+function finish(msg) { stop(); $("verdict").textContent = msg; }
+function stop() { running = false; clearTimeout(timer); $("run").textContent = "Run tests"; }
+function tick() {
+  if (!running) return;
+  const batch = tests < 40 ? 1 : tests < 400 ? 12 : 400;
+  for (let i = 0; i < batch; i++) { one(); if (first !== null && fails >= 12) break; if (bug === "corner" && first !== null) break; }
+  draw();
+  if (first !== null && (fails >= 12 || bug === "corner")) return finish(`Caught at test ${fmt(first)}. ` + (bug === "corner" ? "Only \u2212128 \u00d7 \u2212128 is wrong, one input pair in 65,536." : "The red squares show where in the input space it fails."));
+  if (tests >= 60000) return finish(first === null ? (bug === "none" ? "60,000 tests and every answer matched." : "60,000 random tests and it slipped through. Try corners first.") : "Done.");
+  timer = setTimeout(tick, tests < 40 ? 110 : 40);
+}
+$("run").onclick = () => { if (running) { stop(); return; } if (first !== null || tests >= 60000) reset(); running = true; $("run").textContent = "Stop"; $("verdict").textContent = "Testing\u2026"; tick(); };
+$("reset").onclick = reset;
+const pick = (box, key, set) => $(box).addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; $(box).querySelectorAll("button").forEach(q => q.setAttribute("aria-pressed", q === b)); set(b.dataset[key]); reset(); });
+pick("bugs", "bug", v => bug = v); pick("modes", "mode", v => mode = v);
+addEventListener("resize", draw); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+reset(); document.fonts.ready.then(draw);
+})();
+</script>
+
+<footer class="next"><div class="wrap"><p class="soft">Next project</p><a href="../carcare/">CarCare</a></div></footer>
+</body>
+</html>
