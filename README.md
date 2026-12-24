@@ -1,7 +1,6 @@
-<a href="https://nahianport-nahnay-s-projects.vercel.app"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/hero.svg"><img src="assets/light/hero.svg" width="100%" alt="Nahian Sajid, computer engineer and founder of Hiantra. I build software that listens, sees and answers."></picture></a>
+<a href="https://nahian-sajid.github.io/hiantra-site/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/hero.svg"><img src="assets/light/hero.svg" width="100%" alt="Nahian Sajid, computer engineer and founder of Hiantra. I build software that listens, sees and answers."></picture></a>
 
 <p align="center">
-  <a href="https://nahianport-nahnay-s-projects.vercel.app"><b>Portfolio</b></a> &nbsp;·&nbsp;
   <a href="https://nahian-sajid.github.io/hiantra-site/">Hiantra</a> &nbsp;·&nbsp;
   <a href="https://linkedin.com/in/nahiansajid">LinkedIn</a> &nbsp;·&nbsp;
   <a href="mailto:nahiantra@gmail.com">nahiantra@gmail.com</a>
@@ -9,8 +8,8 @@
 
 <p><a href="https://nahian-sajid.github.io/hiantra-site/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/card-hiantra.svg"><img src="assets/light/card-hiantra.svg" width="50%" alt="Hiantra Receptionist: answers the phone when a business can't"></picture></a><a href="https://github.com/nahian-sajid/Two-Way-ASL-Translator"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/card-asl.svg"><img src="assets/light/card-asl.svg" width="50%" alt="Two-way ASL translator on a Raspberry Pi 5"></picture></a></p>
 <p><a href="https://apps.apple.com/ca/app/vug-social/id1566899770"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/card-app.svg"><img src="assets/light/card-app.svg" width="50%" alt="VUG Social app: send virtual hugs to friends or strangers"></picture></a><a href="https://givevugs.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/card-vug.svg"><img src="assets/light/card-vug.svg" width="50%" alt="VUG Social website: a sticker card packed into a link"></picture></a></p>
-<p><a href="https://nahianport-nahnay-s-projects.vercel.app/projects/carcare-mobile-application"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/card-carcare.svg"><img src="assets/light/card-carcare.svg" width="50%" alt="CarCare: explains dashboard warning lights"></picture></a><a href="https://nahianport-nahnay-s-projects.vercel.app/projects/predictive-analysis-chronic-kidney-disease"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/card-ckd.svg"><img src="assets/light/card-ckd.svg" width="50%" alt="Kidney disease prediction, PC against Raspberry Pi"></picture></a></p>
-<p><a href="https://nahianport-nahnay-s-projects.vercel.app"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/card-iot.svg"><img src="assets/light/card-iot.svg" width="50%" alt="Object detection on a Raspberry Pi 4 over MQTT"></picture></a><a href="https://nahianport-nahnay-s-projects.vercel.app"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/card-verify.svg"><img src="assets/light/card-verify.svg" width="50%" alt="SystemVerilog test bench that checks a chip design with random inputs"></picture></a></p>
+<p><a href="https://github.com/nahian-sajid/nahian-sajid/blob/main/projects/carcare.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/card-carcare.svg"><img src="assets/light/card-carcare.svg" width="50%" alt="CarCare: explains dashboard warning lights"></picture></a><a href="https://github.com/nahian-sajid/nahian-sajid/blob/main/projects/kidney-disease-prediction.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/card-ckd.svg"><img src="assets/light/card-ckd.svg" width="50%" alt="Kidney disease prediction, PC against Raspberry Pi"></picture></a></p>
+<p><a href="https://github.com/nahian-sajid/nahian-sajid/blob/main/projects/camera.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/card-iot.svg"><img src="assets/light/card-iot.svg" width="50%" alt="Object detection on a Raspberry Pi 4 over MQTT"></picture></a><a href="https://github.com/nahian-sajid/nahian-sajid/blob/main/projects/chip-test-bench.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/card-verify.svg"><img src="assets/light/card-verify.svg" width="50%" alt="SystemVerilog test bench that checks a chip design with random inputs"></picture></a></p>
 
 <a href="https://github.com/nahian-sajid/nahian-sajid/issues/new?title=run+57+x+-83&body=Change+the+two+numbers+in+the+title+%28-128+to+127%29%2C+then+submit."><picture><source media="(prefers-color-scheme: dark)" srcset="assets/dark/chip.svg"><img src="assets/light/chip.svg" width="100%" alt="A Booth multiplier you can run from this page, showing the latest result"></picture></a>
 
@@ -36,7 +35,7 @@ Neural networks can live with small errors, so the five lowest columns are never
 | Accuracy, approximate in the last layer | 96% | 95% |
 | Accuracy, approximate in every layer | 96% | 84% |
 
-The hardware was a five-person team project in Verilog. What runs here is a Python model of it, [`booth.py`](booth.py), checked on every possible input. [Read the report](https://nahianport-nahnay-s-projects.vercel.app/projects/approximate-radix-4-booth-multiplier).
+The hardware was a five-person team project in Verilog. What runs here is a Python model of it, [`booth.py`](booth.py), checked on every possible input. [Read the report](https://github.com/nahian-sajid/nahianport/blob/main/public/projects/booth-multiplier/Approximate-Radix-4-Booth-Multiplier.pdf).
 
 </details>
 
