@@ -5,7 +5,7 @@
 .feed{border-left:1px solid var(--line);display:grid;grid-template-rows:auto 1fr auto;min-height:0}
 #msgs{height:300px;overflow:hidden;font-size:15px;line-height:1.6;display:grid;align-content:start;gap:14px}
 #msgs pre{margin:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}#msgs pre+pre{opacity:.55}#msgs pre+pre+pre{opacity:.3}
-.cmp{border-top:1px solid var(--line);display:grid;gap:12px}
+#thrv{font-weight:500}.cmp{border-top:1px solid var(--line);display:grid;gap:12px}
 .cmp div{display:flex;justify-content:space-between;gap:16px}.cmp b{font-variant-numeric:tabular-nums}
 .controls{border-top:1px solid var(--line);justify-content:space-between}
 .controls label{display:flex;gap:12px;align-items:center;flex:0 1 300px}
@@ -51,7 +51,7 @@ const size = s => [s.videoWidth || s.naturalWidth, s.videoHeight || s.naturalHei
 function place(s) { const [w, h] = size(s), k = Math.max(640 / w, 480 / h); return [(640 - w * k) / 2, (480 - h * k) / 2, k]; }
 function paint() {
   if (!src) return; const [x, y, k] = place(src), [w, h] = size(src); g.drawImage(src, x, y, w * k, h * k); g.lineWidth = 4; g.font = "600 20px Plex,sans-serif"; g.textBaseline = "middle";
-  found.filter(o => o.score >= $("thr").value / 100).forEach((o, i) => { const c = col(i % 2 ? "--amber" : "--accent"); let bx = x + o.bbox[0] * k, by = y + o.bbox[1] * k, r = Math.min(637, bx + o.bbox[2] * k), b = Math.min(477, by + o.bbox[3] * k); bx = Math.max(3, bx); by = Math.max(3, by); g.strokeStyle = c; g.strokeRect(bx, by, r - bx, b - by); const t = `${o.class} ${Math.round(o.score * 100)}%`, tw = g.measureText(t).width + 18; g.fillStyle = c; g.fillRect(bx - 2, by - 2, tw, 32); g.fillStyle = col("--on"); g.fillText(t, bx + 7, by + 15); });
+  found.filter(o => o.score >= $("thr").value / 100).forEach((o, i) => { const c = col(i % 2 ? "--amber" : "--accent"); let bx = x + o.bbox[0] * k, by = y + o.bbox[1] * k, r = Math.min(605, bx + o.bbox[2] * k), b = Math.min(462, by + o.bbox[3] * k); bx = Math.max(35, bx); by = Math.max(18, by); g.strokeStyle = c; g.strokeRect(bx, by, r - bx, b - by); const t = `${o.class} ${Math.round(o.score * 100)}%`, tw = g.measureText(t).width + 18; g.fillStyle = c; g.fillRect(bx - 2, by - 2, tw, 32); g.fillStyle = col("--on"); g.fillText(t, bx + 7, by + 15); });
 }
 function send(force) {
   const now = Date.now(); if (!force && now - lastSent < 700) return; lastSent = now; const [w, h] = size(src);
@@ -75,5 +75,5 @@ $("live").onclick = async () => {
 $("thr").oninput = () => { $("thrv").textContent = $("thr").value + "%"; paint(); if (model) send(true); };
 let begun; await photo("chelsea");
 addEventListener("load", start); if (document.readyState === "complete") start();
-async function start() { if (begun) return; begun = 1; try { model = await cocoSsd.load({ base: "lite_mobilenet_v2" }); await look(true); } catch (e) { console.error(e); say("The detector couldn't load. Check your connection and refresh."); } }
+async function start() { if (begun) return; begun = 1; try { model = await cocoSsd.load({ base: "lite_mobilenet_v2" }); say("Warming up."); await model.detect(src); await look(true); } catch (e) { console.error(e); say("The detector couldn't load. Check your connection and refresh."); } }
 </script>
