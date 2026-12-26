@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pump digital twin | Nahian Sajid</title>
+<meta name="description" content="Give a pump a fault and see how early a trained model notices. It runs in your browser.">
+<meta property="og:title" content="Pump digital twin">
+<meta property="og:description" content="Give a pump a fault and see how early a trained model notices. It runs in your browser.">
+<meta property="og:url" content="https://nahian-sajid.github.io/nahian-sajid/pump/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='4' width='20' height='24' rx='3' fill='%2317784a'/%3E%3Cpath d='M2 10h4M2 16h4M2 22h4M26 10h4M26 16h4M26 22h4' stroke='%2317784a' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../site/page.css">
+</head>
+<body>
+<header class="wrap top"><a href="https://github.com/nahian-sajid"><strong>Nahian Sajid</strong></a><a href="mailto:nahiantra@gmail.com">Email me</a></header>
+<style>
+.rig{display:grid;grid-template-columns:320px minmax(0,1fr)}
+.side{border-right:1px solid var(--line);display:grid;gap:28px;align-content:start}
+.side fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}.side legend{padding:0;margin-bottom:10px;font-weight:600}
+.side fieldset button{justify-content:flex-start}
+.side label span{display:flex;justify-content:space-between}
+.top3{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
+.top3 div{padding:16px 20px;border-left:1px solid var(--line)}.top3 div:first-child{border:0}
+.top3 b{display:block;font-size:clamp(20px,2.2vw,30px);font-weight:600;line-height:1.25}.top3 span{color:var(--soft);font-size:16px}
+.top3 .bad{color:var(--red)}
+#score{display:block;width:100%;height:210px}
+.sens{display:grid;gap:14px;margin-top:20px}
+.sens div{display:grid;grid-template-columns:150px minmax(0,1fr) 170px;gap:16px;align-items:center;font-size:17px}
+.sens i{display:block;position:relative;height:16px;border-radius:4px;background:var(--faint)}
+.sens i b,.sens i u{position:absolute;top:-4px;bottom:-4px;width:4px;border-radius:2px;margin-left:-2px;transition:left .1s linear}
+.sens i b{background:var(--accent)}.sens i u{background:var(--ink)}.sens .off i u{background:var(--red)}
+.sens em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.key{display:flex;gap:24px;flex-wrap:wrap;color:var(--soft);font-size:16px}.key i{display:inline-block;width:4px;height:16px;border-radius:2px;vertical-align:-2px;margin-right:8px}
+@media(max-width:960px){.rig{grid-template-columns:minmax(0,1fr)}.side{border-right:0;border-bottom:1px solid var(--line)}.sens div{grid-template-columns:1fr auto;gap:8px 16px}.sens i{grid-row:2;grid-column:1/-1}}
+@media(max-width:560px){.top3{grid-template-columns:1fr}.top3 div{border-left:0;border-top:1px solid var(--line)}}
+</style>
+<main>
+<div class="wrap head"><h1>Pump digital twin</h1><p class="lead">A model that knows what a healthy pump should read at any moment. Give this pump a fault, grow it slowly, and see how early the twin notices.</p></div>
+<div class="wrap"><div class="stage rig">
+<div class="side pad">
+<fieldset id="fault"><legend>Give it a fault</legend>
+<button data-f="-1" aria-pressed="true">Healthy</button><button data-f="0">Bearing wear</button><button data-f="1">Cavitation</button><button data-f="2">Overheating</button><button data-f="3">Blocked flow</button></fieldset>
+<label><span><strong>How bad</strong><output id="sevOut">30%</output></span><input type="range" id="sev" min="0" max="100" value="30" disabled></label>
+<label><span><strong>Pump load</strong><output id="loadOut">62%</output></span><input type="range" id="load" min="40" max="88" value="62"></label>
+</div>
+<div>
+<div class="top3"><div><span>State</span><b id="state">Starting</b></div><div><span>Health</span><b id="health">100</b></div><div><span>Suspected fault</span><b id="guess">None</b></div></div>
+<canvas id="score" role="img" aria-label="Anomaly score over the last 30 seconds, with the alarm threshold"></canvas>
+<div class="pad"><p id="say" role="status" style="min-height:3em;font-size:20px;line-height:1.4"></p>
+<div class="key" style="margin-top:20px"><span><i style="background:var(--ink)"></i>Measured</span><span><i style="background:var(--accent)"></i>What the twin expects</span></div>
+<div class="sens" id="sens"></div></div>
+</div></div></div>
+
+<section><div class="wrap"><h2>How it notices</h2><div class="steps">
+<div><h3>Learn healthy</h3><p class="soft">The network squeezes six sensors through one number and rebuilds them. That only works if they move together the way a healthy pump does.</p></div>
+<div><h3>Measure the gap</h3><p class="soft">Real reading minus rebuilt reading. Change the load and both move together, so nothing happens.</p></div>
+<div><h3>Take a vote</h3><p class="soft">Four of the last five readings must agree before it raises an alarm. One spike does nothing.</p></div>
+<div><h3>Name the fault</h3><p class="soft">Each fault pushes the sensors in its own direction. The closest match gets named, or it says it doesn't know.</p></div>
+</div></div></section>
+
+<section style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap two"><h2>Why not just set limits?</h2><div class="prose">
+<p>A fixed limit has to allow for every load the pump might run at. So a flow that's far too low for a busy pump still looks fine, because it's normal for a quiet one.</p>
+<p>I ran both on 40 simulated hours with 160 slowly growing faults. Both found every fault with no false alarms. The twin took 24 to 27 seconds. The limits took 38 to 73.</p></div></div></section>
+
+<section><div class="wrap two"><div><h2>What I built</h2><div class="links" style="margin-top:28px"><a class="btn go" href="https://github.com/nahian-sajid/pump-digital-twin">See the code</a></div></div><div>
+<dl class="facts"><div><dt>Data</dt><dd>MQTT, with bad and late messages handled</dd></div><div><dt>Model</dt><dd>Autoencoder trained in TensorFlow, run live in plain NumPy</dd></div><div><dt>Screen</dt><dd>Streamlit dashboard</dd></div><div><dt>Deploy</dt><dd>Docker Compose, four services</dd></div><div><dt>Pump</dt><dd>Simulated. Real equipment would be harder</dd></div></dl>
+<p class="meta" style="margin-top:20px">This page runs the same trained weights in your browser. The readings come from a JavaScript copy of the pump simulator.</p></div></div></section>
+</main>
+<script>
+(() => {
+const M = {"mean":[65.44262,62.35,2.08163,19.58487,1780.00248,100.61247],"std":[2.18997,3.88064,0.15807,1.62554,5.98127,5.48186],"gs":[0.43978,0.75696,0.06717,0.28252,6.01562,1.14101],"th":4.68345,"L":[[[[-0.1844,0.2468,0.392,-0.2885,0.0341,0.1145,-0.2801,0.2535,0.3703,0.4892,0.4036,-0.0397],[-0.0048,-0.5016,-0.4209,-0.3445,0.0726,-0.3282,0.0856,0.109,0.0333,-0.0022,0.0782,0.0427],[0.1642,-0.2172,-0.3476,-0.092,-0.0806,-0.0284,0.1977,-0.0114,-0.0165,-0.1527,-0.1435,0.1303],[-0.2017,0.3341,0.1197,0.1055,-0.1451,0.0344,0.4372,-0.1819,-0.0029,-0.2379,-0.2916,-0.2829],[0.0159,-0.0465,-0.0727,0.0042,-0.0157,-0.0352,-0.0322,0.0518,-0.0342,-0.0594,-0.0718,0.0198],[0.0807,-0.1848,-0.278,0.6318,-0.0755,0.3653,-0.3401,0.0195,0.2749,-0.3145,0.1955,0.3928]],[0.0158,0.0225,0.0357,-0.0021,-0.0314,-0.0251,0.0043,-0.0218,-0.0486,0.0286,0.0,-0.0102]],[[[0.5322],[0.4759],[-0.3401],[0.326],[0.6197],[-0.4768],[-0.1888],[-0.1475],[0.2571],[0.2732],[-0.1785],[-0.2391]],[0.0361]],[[[0.5154,-0.8431,0.6185,-0.7016,0.409,0.2026,-0.2249,-1.0399,0.7848,0.1712,0.8273,0.3452]],[-0.0065,0.045,-0.0268,0.0088,-0.0268,-0.0212,0.0049,-0.0258,-0.0115,-0.0101,-0.0288,-0.0208]],[[[-0.0197,-0.3,0.0303,-0.2383,-0.4194,-0.3191],[0.826,0.097,0.8652,0.0825,0.0711,0.7069],[-0.8766,-1.148,-0.7731,-0.9681,0.4464,-0.2287],[0.9836,0.9032,0.4402,0.455,0.1111,0.6477],[-0.7458,-0.9618,-0.476,-0.8243,-0.1183,-0.5386],[0.161,-0.1942,0.0252,-0.561,-0.2109,-0.6899],[-0.0078,0.3908,0.4942,-0.159,0.4081,0.2852],[0.1959,0.3871,0.139,0.9362,-0.1233,0.4945],[-0.9158,-0.4903,-0.8545,-0.3137,0.4943,-0.5028],[0.1406,-0.3334,0.1977,-0.3329,-0.286,-0.69],[-0.4079,-0.6429,-0.5776,-0.7779,-0.4244,-0.9051],[-0.2537,-0.1492,-0.5907,-0.341,0.4832,0.0637]],[0.0197,0.0279,0.0068,0.0437,-0.0078,0.0246]]],"sig":[[-0.323,-0.463,0.576,-0.406,-0.0,-0.431],[-0.362,-0.487,0.473,-0.448,0.0,-0.455],[-0.335,-0.472,0.545,-0.419,0.0,-0.439],[-0.28,-0.434,0.664,-0.359,0.0,-0.403],[-0.335,-0.471,0.546,-0.419,0.0,-0.439],[-0.342,-0.476,0.527,-0.426,0.0,-0.444],[-0.289,-0.441,0.646,-0.369,0.0,-0.41],[-0.222,-0.388,0.764,-0.294,0.0,-0.36],[-0.318,-0.46,0.585,-0.4,0.0,-0.43],[-0.287,-0.439,0.651,-0.367,0.0,-0.409],[-0.211,-0.379,0.78,-0.282,0.0,-0.352],[-0.138,-0.314,0.871,-0.199,0.0,-0.291],[-0.255,-0.415,0.709,-0.332,0.001,-0.387],[-0.184,-0.356,0.817,-0.251,0.0,-0.33],[-0.099,-0.277,0.907,-0.154,0.0,-0.257],[-0.036,-0.215,0.952,-0.082,0.0,-0.2],[-0.141,-0.321,0.865,-0.203,0.001,-0.296],[-0.045,-0.227,0.946,-0.092,0.0,-0.209],[0.023,-0.156,0.977,-0.013,0.0,-0.143],[0.061,-0.114,0.986,0.032,0.0,-0.105],[0.048,-0.138,0.982,0.017,0.001,-0.121],[0.103,-0.072,0.987,0.082,0.0,-0.063],[0.132,-0.037,0.983,0.116,0.0,-0.032],[0.144,-0.021,0.98,0.131,0.0,-0.018],[-0.214,-0.546,0.612,-0.256,-0.0,-0.464],[-0.213,-0.547,0.614,-0.25,-0.0,-0.465],[-0.23,-0.556,0.584,-0.269,-0.0,-0.474],[-0.253,-0.565,0.542,-0.295,0.0,-0.485],[-0.19,-0.536,0.649,-0.223,-0.0,-0.452],[-0.213,-0.548,0.613,-0.248,-0.0,-0.466],[-0.244,-0.561,0.559,-0.285,0.0,-0.482],[-0.255,-0.566,0.537,-0.298,0.0,-0.487],[-0.195,-0.54,0.64,-0.227,0.0,-0.457],[-0.224,-0.554,0.593,-0.261,0.0,-0.473],[-0.242,-0.561,0.561,-0.282,0.0,-0.481],[-0.238,-0.56,0.569,-0.277,0.0,-0.479],[-0.182,-0.534,0.657,-0.212,0.0,-0.452],[-0.198,-0.542,0.634,-0.231,0.0,-0.46],[-0.202,-0.545,0.627,-0.236,0.0,-0.462],[-0.192,-0.54,0.642,-0.224,0.0,-0.456],[-0.139,-0.513,0.713,-0.162,0.001,-0.428],[-0.123,-0.501,0.735,-0.144,0.0,-0.416],[-0.119,-0.497,0.742,-0.138,0.0,-0.412],[-0.114,-0.494,0.748,-0.133,0.0,-0.408],[-0.029,-0.44,0.827,-0.033,0.001,-0.349],[-0.009,-0.417,0.847,-0.01,0.001,-0.33],[-0.004,-0.41,0.852,-0.004,0.0,-0.325],[-0.009,-0.413,0.849,-0.01,0.0,-0.328],[0.741,-0.433,-0.168,-0.273,-0.0,-0.402],[0.766,-0.416,-0.167,-0.251,-0.0,-0.387],[0.825,-0.371,-0.151,-0.197,0.0,-0.346],[0.87,-0.329,-0.135,-0.15,0.0,-0.307],[0.847,-0.353,-0.141,-0.176,-0.0,-0.328],[0.848,-0.35,-0.143,-0.174,0.0,-0.327],[0.874,-0.324,-0.134,-0.144,0.0,-0.303],[0.911,-0.28,-0.116,-0.096,0.0,-0.262],[0.874,-0.324,-0.136,-0.143,0.0,-0.303],[0.878,-0.32,-0.134,-0.139,0.0,-0.299],[0.913,-0.277,-0.117,-0.092,0.0,-0.259],[0.945,-0.226,-0.095,-0.038,0.0,-0.211],[0.872,-0.325,-0.142,-0.145,0.001,-0.304],[0.912,-0.279,-0.121,-0.093,0.0,-0.26],[0.952,-0.214,-0.092,-0.024,0.0,-0.199],[0.972,-0.164,-0.07,0.027,0.0,-0.153],[0.934,-0.246,-0.114,-0.055,0.001,-0.227],[0.962,-0.19,-0.086,0.003,0.0,-0.175],[0.98,-0.131,-0.059,0.061,0.0,-0.121],[0.986,-0.095,-0.043,0.096,0.0,-0.087],[0.987,-0.06,-0.039,0.134,0.001,-0.051],[0.987,-0.058,-0.032,0.135,0.0,-0.05],[0.987,-0.038,-0.021,0.152,0.0,-0.032],[0.986,-0.023,-0.014,0.165,0.0,-0.02],[-0.106,0.485,-0.029,0.206,-0.0,-0.843],[-0.088,0.505,-0.028,0.233,-0.0,-0.826],[-0.086,0.508,-0.03,0.238,-0.0,-0.823],[-0.09,0.503,-0.034,0.234,-0.0,-0.826],[-0.032,0.561,-0.005,0.3,-0.001,-0.771],[-0.026,0.568,-0.006,0.309,-0.0,-0.763],[-0.036,0.558,-0.012,0.298,-0.0,-0.774],[-0.049,0.546,-0.019,0.283,-0.0,-0.787],[0.013,0.601,0.007,0.352,-0.0,-0.717],[0.03,0.616,0.014,0.37,-0.0,-0.695],[0.016,0.605,0.008,0.355,-0.0,-0.713],[0.0,0.591,0.001,0.338,-0.0,-0.732],[0.105,0.666,0.04,0.443,0.0,-0.589],[0.12,0.674,0.049,0.455,0.0,-0.567],[0.093,0.659,0.038,0.431,-0.0,-0.608],[0.067,0.643,0.028,0.406,-0.0,-0.645],[0.178,0.701,0.066,0.504,0.0,-0.469],[0.206,0.709,0.083,0.525,0.0,-0.415],[0.18,0.701,0.074,0.505,0.0,-0.464],[0.144,0.687,0.059,0.476,0.0,-0.527],[0.209,0.709,0.074,0.527,0.001,-0.412],[0.25,0.717,0.1,0.554,0.0,-0.327],[0.243,0.716,0.099,0.549,0.0,-0.342],[0.214,0.711,0.088,0.53,0.0,-0.401]],"kind":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3]};
+const $ = id => document.getElementById(id), col = v => { const d = document.createElement("i"); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; };
+const SENS = [["Temperature", "\u00b0C", 55, 95], ["Pressure", "psi", 40, 90], ["Vibration", "mm/s", 1, 6], ["Motor current", "A", 14, 28], ["Shaft speed", "rpm", 1740, 1820], ["Flow", "L/min", 55, 120]];
+const BASE = [54, 42, 1.35, 11, 1780, 72], SLOPE = [18, 32, 1.15, 13.5, 0, 45], NOISE = [.45, .75, .08, .25, 6, 1.2];
+const FAULT = [[3, 0, 2.8, 1.8, 0, 0], [0, -10, 1.9, 0, 0, -12], [20, 0, 0, 2.4, 0, 0], [0, 15, 0, 3.2, 0, -28]], NAME = ["Bearing wear", "Cavitation", "Overheating", "Blocked flow"];
+let f = -1, load = .62, target = .62, sev = 0, hist = [], over = [], gaps = [], alarm = false, tick = 0, raised = null;
+const rnd = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.283 * Math.random());
+function expected(x) { let h = x.map((v, i) => (v - M.mean[i]) / M.std[i]); M.L.forEach(([w, b], n) => { h = b.map((c, j) => h.reduce((s, v, i) => s + v * w[i][j], c)); if (n < M.L.length - 1) h = h.map(Math.tanh); }); return h.map((v, i) => v * M.std[i] + M.mean[i]); }
+SENS.forEach(([n]) => { const d = document.createElement("div"); d.innerHTML = `<span>${n}</span><i><b></b><u></u></i><em></em>`; $("sens").append(d); });
+function read() {
+  tick++; load += (target - load) * .12; const want = f < 0 ? 0 : $("sev").value / 100; sev += (want - sev) * .06;
+  const x = BASE.map((b, i) => b + SLOPE[i] * load + rnd() * NOISE[i] + (f < 0 ? 0 : FAULT[f][i] * sev)), e = expected(x), g = x.map((v, i) => (v - e[i]) / M.gs[i]);
+  const score = g.reduce((s, v) => s + v * v, 0) / 6 / M.th;
+  hist.push(score); if (hist.length > 300) hist.shift(); over.push(score > 1); if (over.length > 5) over.shift(); gaps.push(g); if (gaps.length > 5) gaps.shift();
+  if (over.filter(Boolean).length >= 4) { if (!alarm) raised = sev; alarm = true; } else if (!over.some(Boolean)) alarm = false;
+  let name = "None", known = -1;
+  if (alarm) { const m = g.map((_, i) => gaps.reduce((s, q) => s + q[i], 0) / gaps.length), len = Math.hypot(...m); let best = -1, at = 0; M.sig.forEach((s, i) => { const d = s.reduce((a, v, j) => a + v * m[j], 0) / len; if (d > best) { best = d; at = i; } }); known = best >= .8 ? M.kind[at] : -1; name = known < 0 ? "Unknown" : NAME[known]; }
+  const level = gaps.map(q => q.reduce((s, v) => s + v * v, 0) / 6 / M.th).sort((a, b) => a - b)[gaps.length >> 1];
+  if (tick % 3 === 0) {
+    $("state").textContent = alarm ? "Alarm" : over.some(Boolean) ? "Watching" : "Normal"; $("state").className = alarm ? "bad" : ""; $("health").textContent = Math.round(100 / (1 + level)); $("guess").textContent = name;
+    const s = f < 0 ? "Healthy. Move the load around: the readings change and the twin keeps up." : !alarm ? "Not enough to tell from normal noise yet. Make it worse." : known === f ? `Caught it with the fault only ${Math.max(1, Math.round(raised * 100))}% developed, and named it.` : known < 0 ? "It knows something is wrong but can\u2019t name it yet. Make the fault a little worse." : `Right alarm, wrong name. This early it looks like ${NAME[known].toLowerCase()}. Make the fault a little worse.`;
+    if ($("say").textContent !== s) $("say").textContent = s;
+    [...$("sens").children].forEach((d, i) => { const [, u, lo, hi] = SENS[i], p = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)) + "%"; d.className = alarm && Math.abs(gaps.reduce((s, q) => s + q[i], 0) / gaps.length) > 2.5 ? "off" : ""; d.querySelector("b").style.left = p(e[i]); d.querySelector("u").style.left = p(x[i]); d.querySelector("em").textContent = `${x[i].toFixed(i === 2 ? 2 : i === 4 ? 0 : 1)} ${u}`; });
+  }
+  draw();
+}
+function draw() {
+  const c = $("score"), d = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight; if (c.width !== W * d) { c.width = W * d; c.height = H * d; }
+  const x = c.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H);
+  const y = v => H - 20 - (Math.log10(Math.max(.03, Math.min(100, v))) + 1.52) / 3.52 * (H - 40), px = i => W - (hist.length - 1 - i) * W / 299;
+  x.strokeStyle = col("--amber"); x.setLineDash([6, 6]); x.lineWidth = 2; x.beginPath(); x.moveTo(0, y(1)); x.lineTo(W, y(1)); x.stroke(); x.setLineDash([]);
+  x.fillStyle = col("--amber"); x.font = "500 16px Plex,sans-serif"; x.fillText("Alarm threshold", 20, y(1) - 10); x.fillStyle = col("--soft"); x.fillText("Anomaly score", 20, 30);
+  x.strokeStyle = col(alarm ? "--red" : "--accent"); x.lineWidth = 2.5; x.lineJoin = "round"; x.beginPath(); hist.forEach((v, i) => i ? x.lineTo(px(i), y(v)) : x.moveTo(px(i), y(v))); x.stroke();
+}
+$("fault").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; $("fault").querySelectorAll("button").forEach(q => q.setAttribute("aria-pressed", q === b)); f = +b.dataset.f; sev = 0; raised = null; $("sev").disabled = f < 0; });
+$("sev").oninput = e => $("sevOut").textContent = e.target.value + "%"; $("load").oninput = e => { target = e.target.value / 100; $("loadOut").textContent = e.target.value + "%"; };
+for (let i = 0; i < 60; i++) read();
+setInterval(() => { if (!document.hidden) read(); }, 100); addEventListener("resize", draw);
+})();
+</script>
+
+<footer class="next"><div class="wrap"><p class="soft">Next project</p><a href="../carcare/">CarCare</a></div></footer>
+</body>
+</html>

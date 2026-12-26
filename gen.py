@@ -6,6 +6,7 @@
 """
 import base64
 import json
+import math
 import os
 import re
 import sys
@@ -434,6 +435,45 @@ def card_verify(t):
                 "SystemVerilog \u00b7 QuestaSim \u00b7 Shell", "".join(o), "".join(css))
 
 
+def card_bottling(t):
+    """Five bottles pass the camera. The fourth has no cap and drops off the line."""
+    o = [rect(0, 184, 600, 22, 0, t["faint"])] + [circle(16 + i * 30, 195, 6, t["line"]) for i in range(20)]
+    o += [rect(270, 20, 60, 26, 5, t["ink"]), rect(292, 46, 16, 10, 2, t["ink"]),
+          path("M300 58L262 184H338Z", "none", 0, t["tint"], 'class="beam"')]
+    css = [".beam{animation:beam 2s infinite}@keyframes beam{0%,55%{opacity:.35}65%,85%{opacity:1}100%{opacity:.35}}"]
+    for i in range(5):
+        bad = i == 3
+        b = [rect(-21, 100, 42, 84, 4, t["panel"], t["ink"], 'stroke-width="3"'), rect(-17, 118, 34, 63, 2, t["amber"], extra='opacity=".7"'),
+             rect(-10, 86, 20, 14, 1, t["panel"], t["ink"], 'stroke-width="3"'), rect(-14, 134, 28, 26, 2, t["panel"], t["ink"], 'stroke-width="1.5"')]
+        if not bad:
+            b.append(rect(-13, 78, 26, 11, 2, t["accent"]))
+        mark = path("M-7 -1l5 5l9 -10" if not bad else "M-6 -6L6 6M6 -6L-6 6", t["panel"], 3)
+        b.append(f'<g class="mk"><g transform="translate(0 56)">{circle(0, 0, 14, t["amber"] if bad else t["accent"])}{mark}</g></g>')
+        o.append(f'<g class="{"bt out" if bad else "bt"}" style="animation-delay:-{i * 2}s">{"".join(b)}</g>')
+    css.append(""".bt{transform:translateX(-60px);animation:bt 10s linear infinite}@keyframes bt{0%{transform:translateX(-60px)}100%{transform:translateX(660px)}}
+.out{animation-name:out}@keyframes out{0%{transform:translateX(-60px)}66%{transform:translateX(415px)}76%,100%{transform:translate(487px,190px)}}
+.mk{animation:mk 10s infinite;animation-delay:inherit}@keyframes mk{0%,51%{opacity:0}53%,100%{opacity:1}}""")
+    return card(t, "FPGA bottling line", ["A chip runs the line, a neural network checks", "each bottle. Safety rules proved, not just tested."],
+                "SystemVerilog \u00b7 PyTorch \u00b7 OpenCV", "".join(o), "".join(css))
+
+
+def card_pump(t):
+    """Expected and measured flow part ways, and the alarm lights up."""
+    exp = [100 + 16 * math.sin(i / 5.2) for i in range(47)]
+    gap = [max(0, i - 24) ** 1.55 * 0.75 for i in range(47)]
+    line = lambda ys: "M" + "L".join(f"{30 + i * 11.7:.1f} {y:.1f}" for i, y in enumerate(ys))
+    mea = [min(212, e + g + (i * 7 % 5 - 2) * 1.3) for i, (e, g) in enumerate(zip(exp, gap))]
+    pts = [f"{30 + i * 11.7:.1f} {exp[i]:.1f}" for i in range(24, 47)] + [f"{30 + i * 11.7:.1f} {mea[i]:.1f}" for i in range(46, 23, -1)]
+    o = [path("M" + "L".join(pts) + "Z", "none", 0, t["warm"], 'class="ga"'),
+         path(line(exp), t["accent"], 3, extra='stroke-dasharray="3 9"'), path(line(mea), t["ink"], 3, extra='pathLength="1" class="me"'),
+         text(30, 44, "expected", 20, "m g"), text(30, 178, "measured", 20, "m"),
+         f'<g class="al">{rect(356, 22, 214, 40, 20, t["warm"])}{circle(380, 42, 6, t["amber"])}{text(396, 49, "Flow blocked", 21, "b")}</g>']
+    css = """.me{stroke-dasharray:1;animation:me 7s linear infinite}@keyframes me{0%{stroke-dashoffset:1}70%,100%{stroke-dashoffset:0}}
+.ga{animation:ga 7s infinite}@keyframes ga{0%,58%{opacity:0}74%,100%{opacity:1}}.al{animation:al 7s infinite}@keyframes al{0%,46%{opacity:0}50%,100%{opacity:1}}"""
+    return card(t, "Pump digital twin", ["Knows what a healthy pump should read, spots", "faults early and says which one it is."],
+                "TensorFlow \u00b7 MQTT \u00b7 Docker", "".join(o), css)
+
+
 # ---------------------------------------------------------------- stack
 
 LAYERS = [
@@ -548,7 +588,8 @@ def main():
     if not only_chip:
         pages |= {"hero": hero, "button": button, "stack": stack, "card-hiantra": card_hiantra, "card-asl": card_asl,
                   "card-carcare": card_carcare, "card-ckd": card_ckd, "card-vug": card_vug, "card-iot": card_iot,
-                  "card-app": card_app, "card-verify": card_verify}
+                  "card-app": card_app, "card-verify": card_verify,
+                  "card-bottling": card_bottling, "card-pump": card_pump}
     for theme, t in THEMES.items():
         for name, draw in pages.items():
             out = ROOT / "assets" / theme / f"{name}.svg"

@@ -1,0 +1,115 @@
+<style>
+#line{display:block;width:100%;height:320px}
+.states{display:grid;grid-template-columns:repeat(9,1fr);border-block:1px solid var(--line)}
+.states span{padding:12px 4px;text-align:center;font-size:15px;color:var(--soft);border-left:1px solid var(--line)}.states span:first-child{border:0}
+.states .on{background:var(--accent);color:var(--on)}.states .on.bad{background:var(--red)}
+.desk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+.desk fieldset{border:0;margin:0;padding:0;min-width:0}.desk legend{padding:0;margin-bottom:10px;font-weight:600}
+#log{height:172px;overflow:auto;font-size:15px;line-height:1.75}
+#say{min-height:3em;font-size:20px;line-height:1.4;margin-bottom:28px}
+.stop[aria-pressed=true]{background:var(--red);border-color:var(--red)}
+@media(max-width:900px){.desk{grid-template-columns:minmax(0,1fr)}.states{grid-template-columns:repeat(3,1fr)}.states span{border-left:0}#line{height:240px}}
+</style>
+<main>
+<div class="wrap head"><h1>FPGA bottling line</h1><p class="lead">A chip runs the line and a small neural network checks each bottle. Send a bad one through, then try to break the controller while it works.</p></div>
+<div class="wrap"><div class="stage">
+<canvas id="line" role="img" aria-label="A bottle moving through filling, capping, labelling, inspection and packing"></canvas>
+<div class="states mono" id="states"></div>
+<div class="pad"><p id="say" role="status"></p>
+<div class="desk">
+<fieldset id="kind"><legend>Next bottle</legend><div class="row">
+<button data-k="good" aria-pressed="true">Good</button><button data-k="low fill">Low fill</button><button data-k="missing cap">No cap</button><button data-k="label misaligned">Crooked label</button><button data-k="damaged">Cracked</button></div>
+<div class="row" style="margin-top:16px"><button class="go" id="send">Send bottle</button></div></fieldset>
+<fieldset><legend>Cause trouble</legend><div class="row">
+<button class="stop" id="estop" aria-pressed="false">Emergency stop</button><button class="stop" id="jam" aria-pressed="false">Jam the belt</button><button class="stop" id="stuck" aria-pressed="false">Stick the fill switch</button></div>
+<div class="row" style="margin-top:16px"><button id="clear">Clear fault</button></div></fieldset>
+<div><h3 style="font-size:18px;margin-bottom:10px">Controller log</h3><div id="log" class="mono" tabindex="0" aria-label="Controller log"></div></div>
+</div></div></div></div>
+
+<section><div class="wrap"><h2>How I know it works</h2><div class="steps">
+<div><h3>Random tests</h3><p class="soft">1,500 bottles with bouncing sensors, random delays and random faults. Rules are checked on every clock.</p></div>
+<div><h3>A proof</h3><p class="soft">Ten safety rules proved for every possible input, not just the ones tested. One of them: nothing moves during an emergency stop.</p></div>
+<div><h3>Planted bugs</h3><p class="soft">I broke the design 19 ways to test the tests. The first round missed two. Now all 19 are caught.</p></div>
+<div><h3>End to end</h3><p class="soft">600 bottles from camera frame to controller. All 600 packed or rejected correctly.</p></div>
+</div></div></section>
+
+<section style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap two"><h2>99.8% accurate, and useless</h2><div class="prose">
+<p>The network scored 99.8% on its own test. On the line it rejected every single bottle.</p>
+<p>The training pictures had no conveyor in them. The real crops had a strip of belt along the bottom, something it had never seen. Training on pictures cut the way the camera cuts them fixed it.</p>
+<p>Testing each half alone would never have shown that. Running the whole line did.</p></div></div></section>
+
+<section><div class="wrap two"><div><h2>What I built</h2><div class="links" style="margin-top:28px"><a class="btn go" href="https://github.com/nahian-sajid/fpga-bottling-line">See the code</a></div></div><div>
+<dl class="facts"><div><dt>Controller</dt><dd>SystemVerilog, 9 states, 8 fault codes</dd></div><div><dt>Size</dt><dd>234 of 7,680 logic cells on a Lattice iCE40</dd></div><div><dt>Speed</dt><dd>89 MHz after place and route, needs 12</dd></div><div><dt>Vision</dt><dd>OpenCV to find bottles, PyTorch CNN to judge them</dd></div><div><dt>Runs on</dt><dd>Simulation, with drawn bottles. Not on a real line or board</dd></div></dl>
+<p class="meta" style="margin-top:20px">This page is a JavaScript copy of the state machine, slowed down so you can watch it.</p></div></div></section>
+</main>
+<script>
+(() => {
+const $ = id => document.getElementById(id), S = ["IDLE", "LOAD", "FILL", "CAP", "LABEL", "INSPECT", "REJECT", "PACK", "FAULT"];
+const col = v => { const d = document.createElement("i"); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; };
+const TIME = { LOAD: 900, FILL: 1400, CAP: 700, LABEL: 800, INSPECT: 1000, REJECT: 700, PACK: 900 }, TIMEOUT = 3200;
+const NEXT = { LOAD: "FILL", FILL: "CAP", CAP: "LABEL", LABEL: "INSPECT", REJECT: "IDLE", PACK: "IDLE" };
+const POS = { IDLE: -.1, LOAD: .1, FILL: .26, CAP: .42, LABEL: .58, INSPECT: .74, REJECT: .74, PACK: .93 };
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+let state = "IDLE", t = 0, kind = "good", bottle = null, estop = false, jam = false, stuck = false, cause = "", good = 0, bad = 0, C = {}, last = 0, frame = 0;
+const say = s => $("say").textContent = s;
+S.forEach(s => { const e = document.createElement("span"); e.textContent = s[0] + s.slice(1).toLowerCase(); e.id = "s" + s; $("states").append(e); });
+function log(s) { const e = document.createElement("div"); e.textContent = s; $("log").append(e); $("log").scrollTop = 1e6; }
+function go(s) { log(`${state} \u2192 ${s}${s === "FAULT" ? ": " + cause : ""}`); state = s; t = 0; show(); }
+function show() { S.forEach(s => { $("s" + s).className = s === state ? (s === "FAULT" ? "on bad" : "on") : ""; }); $("send").disabled = state !== "IDLE" || estop || jam; $("clear").disabled = state !== "FAULT"; }
+function fault(c, msg) { cause = c; go("FAULT"); say(msg); }
+function step(dt) {
+  if (state === "IDLE") return;
+  if (state !== "FAULT") {
+    if (estop) return fault("emergency stop", "Every output is off. The button cuts them directly, so nothing waits for the clock.");
+    if (jam) return fault("belt jam", "Jam found. Try to clear it while the belt is still stuck.");
+  } else return;
+  t += dt;
+  if (state === "FILL" && stuck) { if (t > TIMEOUT) fault("filling timeout", "The switch already said \u201cdone\u201d, so the chip ignored it and timed out. It didn\u2019t skip filling the bottle."); return; }
+  if (t < TIME[state]) { const p = t / TIME[state]; if (state === "FILL") bottle.fill = p; return; }
+  if (state === "FILL") { bottle.fill = 1; }
+  if (state === "CAP") bottle.cap = bottle.kind !== "missing cap";
+  if (state === "LABEL") bottle.label = true;
+  if (state === "INSPECT") { bottle.seen = true; const ok = bottle.kind === "good"; go(ok ? "PACK" : "REJECT"); say(ok ? "Good bottle, sent to packing." : `Found: ${bottle.kind}. Rejected.`); return; }
+  if (state === "PACK") good++; if (state === "REJECT") bad++;
+  const was = state; go(NEXT[state]); if (was === "PACK" || was === "REJECT") { bottle = null; say(`${good} packed, ${bad} rejected. Send another, or press the stop button halfway through.`); }
+}
+function drawBottle(x, cx, base, k) {
+  const b = bottle, w = 46 * k, h = 112 * k, top = base - h, neck = 22 * k;
+  const full = b.kind === "low fill" ? .45 : .86;
+  x.fillStyle = col("--panel"); x.fillRect(cx - w / 2, top, w, h);
+  x.fillStyle = C.amber; x.globalAlpha = .75; x.fillRect(cx - w / 2 + 4, base - (h - 6) * full * b.fill, w - 8, (h - 6) * full * b.fill - 3); x.globalAlpha = 1;
+  x.strokeStyle = C.ink; x.lineWidth = 3; x.strokeRect(cx - w / 2, top, w, h); x.strokeRect(cx - 11 * k, top - neck, 22 * k, neck);
+  if (b.cap) { x.fillStyle = C.accent; x.fillRect(cx - 14 * k, top - neck - 7 * k, 28 * k, 12 * k); }
+  if (b.label) { const s = b.kind === "label misaligned" ? 13 * k : 0; x.fillStyle = C.panel; x.fillRect(cx - 18 * k + s, base - 66 * k, 36 * k, 32 * k); x.lineWidth = 1.5; x.strokeRect(cx - 18 * k + s, base - 66 * k, 36 * k, 32 * k); x.beginPath(); [0, 1, 2, 3].forEach(i => { x.moveTo(cx + s + (-11 + i * 7) * k, base - 56 * k); x.lineTo(cx + s + (-11 + i * 7) * k, base - 44 * k); }); x.stroke(); }
+  if (b.kind === "damaged") { x.strokeStyle = C.ink; x.lineWidth = 2; x.beginPath(); x.moveTo(cx + 8 * k, top + 12 * k); x.lineTo(cx - 3 * k, top + 21 * k); x.lineTo(cx + 9 * k, top + 29 * k); x.lineTo(cx - 5 * k, top + 40 * k); x.stroke(); }
+}
+function draw() {
+  const c = $("line"), d = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight; if (c.width !== W * d || c.height !== H * d) { c.width = W * d; c.height = H * d; }
+  const x = c.getContext("2d"); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H);
+  const base = H - 62, k = Math.min(1, W / 760), live = state !== "FAULT" && !estop;
+  x.fillStyle = C.faint; x.fillRect(0, base, W, 26); x.fillStyle = C.line; const off = state === "LOAD" && live && !calm.matches ? (performance.now() / 18) % 34 : 0;
+  for (let i = -1; i < W / 34 + 1; i++) { x.beginPath(); x.arc(i * 34 + off, base + 13, 7, 0, 7); x.fill(); }
+  x.textAlign = "center"; x.font = `600 ${Math.max(13, 17 * k)}px Plex,sans-serif`;
+  [["FILL", "Fill"], ["CAP", "Cap"], ["LABEL", "Label"], ["INSPECT", "Inspect"], ["PACK", "Pack"]].forEach(([s, n]) => {
+    const cx = POS[s] * W, on = state === s && live, y = 26; x.fillStyle = on ? C.accent : C.soft; x.fillText(n, cx, H - 14);
+    x.fillStyle = on ? C.accent : C.line; x.fillRect(cx - 26 * k, y, 52 * k, 26 * k); x.fillRect(cx - 5 * k, y + 26 * k, 10 * k, (on ? 40 : 18) * k);
+    if (on && s === "INSPECT") { x.globalAlpha = .18; x.beginPath(); x.moveTo(cx, y + 60 * k); x.lineTo(cx - 44 * k, base); x.lineTo(cx + 44 * k, base); x.fill(); x.globalAlpha = 1; }
+    if (on && s === "FILL" && !stuck) { x.fillStyle = C.amber; x.fillRect(cx - 3, y + 60 * k, 6, Math.max(0, base - y - 150 * k)); }
+  });
+  if (bottle) {
+    const goal = POS[state === "FAULT" ? bottle.at : state] * W; if (state !== "FAULT") bottle.at = state;
+    if (bottle.x == null) bottle.x = -40; if (live) bottle.x += (goal - bottle.x) * (calm.matches ? 1 : .11);
+    drawBottle(x, bottle.x, base + (state === "REJECT" ? Math.min(1, t / 500) * 90 : 0), k);
+  }
+}
+function theme() { ["accent", "soft", "ink", "line", "faint", "panel", "amber", "red"].forEach(n => C[n] = col("--" + n)); }
+function loop(now) { step(Math.min(50, now - last)); last = now; draw(); frame = requestAnimationFrame(loop); }
+$("send").onclick = () => { bottle = { kind, fill: 0, cap: false, label: false, at: "LOAD", x: null }; say("The belt runs until the sensor sees the bottle."); go("LOAD"); };
+$("kind").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (!b) return; $("kind").querySelectorAll("[data-k]").forEach(q => q.setAttribute("aria-pressed", q === b)); kind = b.dataset.k; });
+const flip = (id, set) => $(id).onclick = e => { const v = e.target.getAttribute("aria-pressed") !== "true"; e.target.setAttribute("aria-pressed", v); set(v); show(); };
+flip("estop", v => { estop = v; if (state === "IDLE") say(v ? "Stopped. No bottle can start." : "Ready."); }); flip("jam", v => jam = v); flip("stuck", v => { stuck = v; if (v && state === "IDLE") say("The fill switch is stuck on. Send a bottle and see if the chip is fooled."); });
+$("clear").onclick = () => { if (estop || jam) { log("clear refused"); say(`Not yet. The ${estop ? "stop button is still pressed" : "belt is still jammed"}.`); return; } if (stuck) { stuck = false; $("stuck").setAttribute("aria-pressed", false); } bottle = null; cause = ""; go("IDLE"); say("Cleared. The half-finished bottle was removed."); };
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", theme);
+theme(); show(); say("Pick a bottle and send it through."); document.fonts.ready.then(() => { last = performance.now(); frame = requestAnimationFrame(loop); });
+})();
+</script>
