@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Two-way ASL translator | Nahian Sajid</title>
-<meta name="description" content="Type a sentence and watch it signed, or tap signs and read them in English.">
+<meta name="description" content="Type a sentence and watch it signed, or sign to your camera and read it in English.">
 <meta property="og:title" content="Two-way ASL translator">
-<meta property="og:description" content="Type a sentence and watch it signed, or tap signs and read them in English.">
+<meta property="og:description" content="Type a sentence and watch it signed, or sign to your camera and read it in English.">
 <meta property="og:url" content="https://nahian-sajid.github.io/nahian-sajid/asl/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='4' width='20' height='24' rx='3' fill='%2317784a'/%3E%3Cpath d='M2 10h4M2 16h4M2 22h4M26 10h4M26 16h4M26 22h4' stroke='%2317784a' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../site/page.css">
@@ -39,9 +39,10 @@
 .said{font-size:clamp(24px,2.4vw,32px);line-height:1.25;font-weight:600;min-height:1.25em}
 details summary{cursor:pointer;font-weight:600;padding:9px 0}
 @media(max-width:940px){.talk{grid-template-columns:minmax(0,1fr)}.see{grid-template-rows:min(100vw,460px) auto}.side{border-left:0;border-top:1px solid var(--line);padding:22px 18px}.pick button{font-size:17px;padding:8px}}
+.shot{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:14px}
 </style>
 <main>
-<div class="wrap head"><h1>Sign language translator</h1><p class="lead">It turns English into sign language, and signs back into English. The real one runs on a Raspberry Pi with no internet. Try both directions here.</p></div>
+<div class="wrap head"><h1>Two-way ASL translator</h1><p class="lead">It turns English into sign language, and signs back into English. The real one runs on a Raspberry Pi with no internet. Try both directions here.</p></div>
 <div class="wrap"><div class="stage">
 <div class="pick" role="tablist"><button role="tab" id="t-sign" aria-controls="p-sign" aria-selected="true">English to signs</button><button role="tab" id="t-read" aria-controls="p-read" aria-selected="false" tabindex="-1">Signs to English</button></div>
 <div class="talk">
@@ -72,7 +73,7 @@ details summary{cursor:pointer;font-weight:600;padding:9px 0}
 <div><dt>Our signer, on recordings it never saw</dt><dd class="mono">97% right</dd></div>
 <div><dt>Recordings from other sources</dt><dd class="mono">75% right, 92% in the top three</dd></div></dl><p class="soft" style="margin-top:20px">Most of what it learned came from one person. Different people and rooms are harder, so expect some wrong guesses on your own camera.</p></div></div></section>
 
-<section><div class="wrap two"><h2>The Raspberry Pi version</h2><div class="prose"><p>This was our team's capstone project in computer engineering at the University of Saskatchewan. It has a screen, camera and microphone, answers in 1 to 3 seconds and runs for over 2 hours on battery.</p><p>This page uses the same sign recordings and nearly the same word rules. The app stands in a similar sign for a few words it has no recording of. This page spells those instead.</p><div class="links"><a class="btn go" href="https://github.com/nahian-sajid/Two-Way-ASL-Translator">See the code</a></div></div></div></section>
+<section><div class="wrap two"><img class="shot" src="device.webp" width="960" height="1280" loading="lazy" alt="The finished translator, held in one hand"><div class="prose"><h2>The real one fits in your hands</h2><p>A Raspberry Pi 5, a touch screen, two microphones, a camera and four battery cells in a printed case. Our team built it as our university capstone, from September 2025 to March 2026.</p><p>It answers in 1 to 3 seconds and runs for more than 2 hours on a charge. Everything stays on the device.</p><p>This page uses the same sign recordings and nearly the same word rules. The app stands in a similar sign for a few words it has no recording of. This page spells those instead.</p><p>It knows a limited set of words, doesn't show facial expressions, and is no replacement for an interpreter.</p><div class="links"><a class="btn go" href="https://github.com/nahian-sajid/Two-Way-ASL-Translator">See the code</a></div></div></div></section>
 </main>
 <script src="translate.js"></script>
 <script>
