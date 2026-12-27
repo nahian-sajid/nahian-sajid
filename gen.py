@@ -321,8 +321,8 @@ def card_carcare(t):
         css.append(f".n{i}{{animation:n{i} 9s infinite}}@keyframes n{i}{{0%,{s:.1f}%{{opacity:0}}{s + 5:.1f}%,{e - 3:.1f}%{{opacity:1}}{min(e, 100):.1f}%,100%{{opacity:0}}}}")
     o.append(f'<g class="br">{path("M66 60V38H88M152 38H174V60M66 124V146H88M152 146H174V124", t["accent"], 3.5)}</g>')
     css.append(".br{animation:br 9s cubic-bezier(.6,0,.2,1) infinite}@keyframes br{0%,30%{transform:none}35%,63%{transform:translateX(180px)}68%,96%{transform:translateX(360px)}100%{transform:none}}")
-    return card(t, "CarCare", ["Point your phone at a dashboard light and it", "tells you what it means. Remembers your parking."],
-                "React Native \u00b7 Expo \u00b7 Google Cloud", "".join(o), "".join(css))
+    return card(t, "CarCare", ["Explains the light on your dashboard, finds your", "parked car and knows when service is due."],
+                "React Native \u00b7 Expo \u00b7 TypeScript", "".join(o), "".join(css))
 
 
 def card_ckd(t):
@@ -474,6 +474,41 @@ def card_pump(t):
                 "TensorFlow \u00b7 MQTT \u00b7 Docker", "".join(o), css)
 
 
+def card_rover(t):
+    """A robot crosses three rooms, and each room shows up on its map as it gets there."""
+    route = "M70 150L150 96L206 96L300 168L394 168L450 84L536 84"
+    rooms = [(24, 182), (206, 188), (394, 182)]
+    o = [f'<g class="rm r{i}">{rect(x, 30, w, 184, 0, t["faint"])}</g>' for i, (x, w) in enumerate(rooms)]
+    o += [f'<g class="rm r0">{path("M206 30H24V214H206", t["ink"], 5)}{rect(80, 60, 40, 24, 0, t["ink"])}</g>',
+          f'<g class="rm r1">{path("M206 30V68M206 124V214M206 30H394M206 214H394", t["ink"], 5)}{rect(286, 74, 44, 44, 0, t["ink"])}</g>',
+          f'<g class="rm r2">{path("M394 30V140M394 196V214M394 30H576V214H394", t["ink"], 5)}{rect(480, 136, 50, 28, 0, t["ink"])}</g>',
+          path(route, t["accent"], 4, extra='pathLength="1" class="rt"'),
+          f'<g class="bot">{circle(0, 0, 15, t["accent"])}{path("M9 0L-6 -7L-3 0L-6 7Z", "none", 0, t["bg"])}</g>']
+    css = f""".bot{{offset-path:path("{route}");offset-distance:100%;animation:bot 9s ease-in-out infinite}}@keyframes bot{{0%{{offset-distance:0%}}80%,100%{{offset-distance:100%}}}}
+.rt{{stroke-dasharray:1;animation:rt 9s ease-in-out infinite}}@keyframes rt{{0%{{stroke-dashoffset:1}}80%,100%{{stroke-dashoffset:0}}}}
+.r1{{animation:r1 9s infinite}}@keyframes r1{{0%,20%{{opacity:0}}28%,100%{{opacity:1}}}}.r2{{animation:r2 9s infinite}}@keyframes r2{{0%,46%{{opacity:0}}54%,100%{{opacity:1}}}}"""
+    return card(t, "Robot navigation", ["Maps a building it has never seen, then finds its", "way around. 250 of 250 goals in simulation."],
+                "C++20 \u00b7 SLAM \u00b7 WebAssembly", "".join(o), css)
+
+
+def card_mult(t):
+    """The exact columns fade out until half the multiplier is gone. The accuracy stays."""
+    o, css = [], []
+    for row in range(4):
+        for col in range(13 - row * 2 if row else 13):
+            place = 12 - col
+            if place < row * 2:
+                continue
+            gone = place < 7
+            o.append(rect(34 + col * 26, 40 + row * 40, 19, 28, 4, t["accent"] if not gone else t["line"], extra=f'class="g{6 - place}"' if gone else ""))
+    for i in range(7):
+        a = 12 + (6 - i) * 6
+        css.append(f".g{i}{{animation:g{i} 8s infinite}}@keyframes g{i}{{0%,{a}%{{fill:{t['accent']};opacity:1}}{a + 5}%,92%{{fill:{t['line']};opacity:.55}}100%{{fill:{t['accent']};opacity:1}}}}")
+    o += [text(400, 84, "48%", 50, "b"), text(400, 114, "less hardware", 21, "s"), text(400, 172, "97%", 50, "b"), text(400, 202, "digits still right", 21, "s")]
+    return card(t, "Approximate multiplier", ["Leaves out the hardware a neural network can do", "without. Checked on every possible input."],
+                "SystemVerilog \u00b7 Python \u00b7 Yosys", "".join(o), "".join(css))
+
+
 # ---------------------------------------------------------------- stack
 
 LAYERS = [
@@ -589,7 +624,7 @@ def main():
         pages |= {"hero": hero, "button": button, "stack": stack, "card-hiantra": card_hiantra, "card-asl": card_asl,
                   "card-carcare": card_carcare, "card-ckd": card_ckd, "card-vug": card_vug, "card-iot": card_iot,
                   "card-app": card_app, "card-verify": card_verify,
-                  "card-bottling": card_bottling, "card-pump": card_pump}
+                  "card-bottling": card_bottling, "card-pump": card_pump, "card-rover": card_rover, "card-mult": card_mult}
     for theme, t in THEMES.items():
         for name, draw in pages.items():
             out = ROOT / "assets" / theme / f"{name}.svg"

@@ -1,0 +1,80 @@
+<style>
+.bot{background:#111613;color:#e8ede6;border-color:#2c352f;color-scheme:dark;--ink:#e8ede6;--soft:#a3aea6;--line:#36413a;--faint:#1f2722;--accent:#5fd296;--on:#0d120f}
+#floor{display:block;width:100%;aspect-ratio:3/2;cursor:crosshair;touch-action:manipulation}
+.bar{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;align-items:center;padding:18px clamp(16px,2.4vw,28px);border-top:1px solid var(--line)}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
+.nums div{padding:16px clamp(16px,2.4vw,28px);display:grid;gap:2px}.nums div+div{border-left:1px solid var(--line)}
+.nums span{color:var(--soft);font-size:16px}.nums b{font:500 26px/1.2 PlexMono,monospace}
+.say{padding:18px clamp(16px,2.4vw,28px);border-bottom:1px solid var(--line);font-size:20px;min-height:66px}
+.key{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:16px;color:var(--soft);font-size:16px}.key span{display:flex;gap:8px;align-items:center}.key i{width:18px;height:18px;border-radius:4px;border:1px solid var(--line)}
+@media(max-width:700px){.nums{grid-template-columns:1fr 1fr}.nums div:nth-child(3){border-left:0}.nums div:nth-child(n+3){border-top:1px solid var(--line)}.bar .row{width:100%}.bar button{flex:1 1 40%}.say{font-size:18px;min-height:90px}}
+</style>
+<main>
+<div class="wrap head"><h1>Robot navigation</h1><p class="lead">This robot starts in a building it has never seen. It draws its own map, works out where it is and finds its way. Send it somewhere, or get in its way.</p></div>
+<div class="wrap"><div class="stage bot">
+<p class="say" id="say" aria-live="polite">Loading the robot.</p>
+<canvas id="floor" tabindex="0" role="img" aria-label="The robot's map of the building. Click a spot to send the robot there."></canvas>
+<div class="nums"><div><span>Time</span><b id="n-t">0 s</b></div><div><span>Driven</span><b id="n-d">0 m</b></div><div><span>Off by</span><b id="n-e">0 cm</b></div><div><span>Bumps</span><b id="n-b">0</b></div></div>
+<div class="bar"><div class="row" role="group" aria-label="What a click does"><button id="b-go" aria-pressed="true">Send it here</button><button id="b-box" aria-pressed="false">Drop a box</button></div>
+<div class="row"><button id="b-real" aria-pressed="false">Real walls</button><button id="b-fast" aria-pressed="true">4x speed</button><button id="b-new">New building</button></div></div>
+</div>
+<div class="key"><span><i style="background:#e8ede6"></i>Wall it has seen</span><span><i style="background:#2d3831"></i>Open floor</span><span><i style="background:#111613"></i>Not seen yet</span><span><i style="background:#7db7ff"></i>Planned path</span></div>
+<p class="meta" style="margin-top:14px">It's a simulated robot and building. The navigation is the real C++ program, compiled for the browser.</p></div>
+
+<section><div class="wrap two"><h2>How it finds its way</h2><div><dl class="facts">
+<div><dt>Look</dt><dd>A laser scanner measures the distance to the walls all around</dd></div>
+<div><dt>Correct</dt><dd>It shifts and turns its guess until the scan fits the map</dd></div>
+<div><dt>Draw</dt><dd>Each beam marks open floor up to the wall it hit</dd></div>
+<div><dt>Plan</dt><dd>It finds a short path that keeps away from walls</dd></div>
+<div><dt>Explore</dt><dd>With no orders, it heads for the edge of what it knows</dd></div></dl></div></div></section>
+
+<section style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap two"><div><h2>Why the correcting matters</h2><p class="soft" style="margin-top:16px;max-width:26em">Wheels slip, and every small error adds up. I ran 50 new buildings with the correction and then without it.</p></div><div><dl class="facts">
+<div><dt></dt><dd class="mono" style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><span>With it</span><span>Wheels only</span></dd></div>
+<div><dt>Goals reached</dt><dd class="mono" style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><span>250 of 250</span><span>0 of 250</span></dd></div>
+<div><dt>Typical error</dt><dd class="mono" style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><span>3.4 cm</span><span>468 cm</span></dd></div>
+<div><dt>Worst error</dt><dd class="mono" style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><span>21 cm</span><span>1,134 cm</span></dd></div></dl></div></div></section>
+
+<section><div class="wrap two"><h2>Built to be read</h2><div class="prose"><p>It's modern C++ with no robotics libraries. The mapping, matching and path finding are all in the code, so you can follow every step.</p><p>The robot never gets to see its true position. That's only used to score it.</p><p>It hasn't run on a real robot yet. That's the next step.</p><div class="links"><a class="btn go" href="https://github.com/nahian-sajid/rover-nav">See the code</a></div></div></div></section>
+</main>
+<script src="rover.js"></script>
+<script>
+(async () => {
+const $ = id => document.getElementById(id), W = 240, H = 160, CELL = .05, c = $("floor"), g = c.getContext("2d");
+const R = await Rover(), map = document.createElement("canvas"), m = map.getContext("2d"); map.width = W; map.height = H;
+const img = m.createImageData(W, H), px = new Uint32Array(img.data.buffer);
+const shade = new Uint32Array(256).map((_, v) => { const mix = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k)), [r, gr, b] = v < 127 ? mix([17, 22, 19], [232, 237, 230], (127 - v) / 127) : mix([17, 22, 19], [45, 56, 49], (v - 127) / 128); return 255 << 24 | b << 16 | gr << 8 | r; });
+let seed = 7, tool = "go", real = false, fast = true, flag = null, sent = false, note = 0, last = 0, owed = 0, seen = true;
+const read = () => { const p = R._rover_state() >> 2, f = R.HEAPF32; return { mode: f[p], reached: f[p + 1], bumps: f[p + 2], t: f[p + 3], d: f[p + 4], e: f[p + 5], tx: f[p + 7], ty: f[p + 8], x: f[p + 10], y: f[p + 11], a: f[p + 12], path: f.slice(p + 14, p + 14 + 2 * f[p + 13]) }; };
+function say(text, hold) { if (!hold && Date.now() < note) return; if (hold) note = Date.now() + 2600; if ($("say").textContent !== text) $("say").textContent = text; }
+function start() { R._rover_start(seed); flag = null; sent = false; note = 0; draw(); }
+function draw() {
+  const s = read(), w = c.clientWidth, h = c.clientHeight, d = Math.min(devicePixelRatio || 1, 2);
+  if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+  const k = c.width / (W * CELL), at = R._rover_map();
+  for (let i = 0; i < W * H; i++) px[i] = shade[R.HEAPU8[at + i]];
+  m.putImageData(img, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(map, 0, 0, c.width, c.height);
+  if (real) { const n = R._rover_box_count(), b = R._rover_boxes() >> 3; g.strokeStyle = "#e2ab4c"; g.lineWidth = 1.5 * d; for (let i = 0; i < n; i++) { const [x0, y0, x1, y1] = R.HEAPF64.subarray(b + 4 * i, b + 4 * i + 4); g.strokeRect(x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k); } }
+  if (s.path.length) { g.strokeStyle = "#7db7ff"; g.lineWidth = 3 * d; g.lineJoin = g.lineCap = "round"; g.beginPath(); for (let i = 0; i < s.path.length; i += 2) g.lineTo(s.path[i] * k, s.path[i + 1] * k); g.stroke(); }
+  if (flag && s.mode === 1) { g.strokeStyle = "#7db7ff"; g.lineWidth = 3 * d; g.beginPath(); g.arc(flag[0] * k, flag[1] * k, 9 * d, 0, 7); g.stroke(); }
+  const r = Math.max(.18 * k, 8 * d); g.save(); g.translate(s.x * k, s.y * k); g.rotate(s.a); g.fillStyle = "#5fd296"; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.fillStyle = "#0d120f"; g.beginPath(); g.moveTo(r * .65, 0); g.lineTo(-r * .4, -r * .5); g.lineTo(-r * .15, 0); g.lineTo(-r * .4, r * .5); g.fill(); g.restore();
+  $("n-t").textContent = Math.round(s.t) + " s"; $("n-d").textContent = s.d.toFixed(1) + " m"; $("n-e").textContent = (s.e * 100).toFixed(1) + " cm"; $("n-b").textContent = s.bumps;
+  say(s.mode === 0 ? "Exploring. It goes wherever the map has gaps." : s.mode === 1 ? "On its way. Drop a box in front of it if you like." : sent ? s.reached ? "It's there. Pick another spot." : "It can't get there. Pick another spot." : "The whole building is mapped. Click a spot to send it there.");
+}
+function click(x, y) {
+  if (tool === "box") { say(R._rover_add_box(x, y) ? "Box dropped. The robot only finds out when it sees it." : "That's on top of the robot. Give it some room.", 1); if (!real) $("b-real").click(); return draw(); }
+  flag = [x, y]; sent = true; R._rover_go_to(x, y); draw();
+}
+c.onclick = e => { const b = c.getBoundingClientRect(); click((e.clientX - b.left) / b.width * W * CELL, (e.clientY - b.top) / b.height * H * CELL); };
+c.onkeydown = e => { const q = "123456".indexOf(e.key); if (q >= 0) click(2 + 4 * (q % 3), 2 + 4 * Math.floor(q / 3)); };
+const pick = t => { tool = t; $("b-go").setAttribute("aria-pressed", t === "go"); $("b-box").setAttribute("aria-pressed", t === "box"); };
+$("b-go").onclick = () => pick("go"); $("b-box").onclick = () => pick("box");
+$("b-real").onclick = () => { real = !real; $("b-real").setAttribute("aria-pressed", real); draw(); };
+$("b-fast").onclick = () => { fast = !fast; $("b-fast").setAttribute("aria-pressed", fast); };
+$("b-new").onclick = () => { seed = 1 + Math.floor(Math.random() * 1e6); start(); };
+new IntersectionObserver(([e]) => { seen = e.isIntersecting; last = 0; }).observe(c);
+addEventListener("resize", draw);
+start();
+(function frame(t) { requestAnimationFrame(frame); if (!seen || !t) return; const dt = last ? Math.min(.05, (t - last) / 1000) : 0; last = t; owed += dt * 50 * (fast ? 4 : 1); const n = Math.floor(owed); if (n) { owed -= n; R._rover_step(n); draw(); } })();
+window.rover = { step: n => { R._rover_step(n); draw(); }, click, read };
+})();
+</script>

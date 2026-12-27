@@ -2,9 +2,10 @@
 from pathlib import Path
 ROOT = Path(__file__).parent.parent
 PAGES = [
+    ("rover", "Robot navigation", "A robot maps a building it has never seen and finds its way around. Send it somewhere, or drop a box in front of it."),
     ("bottling", "FPGA bottling line", "A chip runs the line and a neural network checks each bottle. Try to break the controller while it works."),
     ("pump", "Pump digital twin", "Give a pump a fault and see how early a trained model notices. It runs in your browser."),
-    ("carcare", "CarCare", "Scan a dashboard light, park a car and find your way back. A working version of the CarCare app in your browser."),
+    ("carcare", "CarCare", "Scan a dashboard light, park a car and find your way back. Then open the real app."),
     ("kidney", "Kidney disease prediction", "Shrink a neural network, train it live and time it on your own device."),
     ("camera", "Camera that reports in", "Object detection that runs on the device and sends only the results."),
     ("testbench", "Chip test bench", "Break a chip on purpose, then see how fast a test bench catches it."),
