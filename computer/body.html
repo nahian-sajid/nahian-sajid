@@ -1,0 +1,81 @@
+<style>
+.pc{background:#111613;color:#e8ede6;border-color:#2c352f;color-scheme:dark;--ink:#e8ede6;--soft:#a3aea6;--line:#36413a;--faint:#1f2722;--accent:#5fd296;--on:#0d120f;--amber:#e2ab4c;--red:#ff8a7a}
+.two2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.shot2{padding:24px;display:grid;gap:14px;align-content:start}.shot2 canvas{width:100%;aspect-ratio:4/3;image-rendering:pixelated;display:block;background:#000;border-radius:8px}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:16px;color:var(--soft)}
+.term{border-left:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;min-height:0;height:100%}
+#out{margin:0;padding:22px 24px;font:500 16px/1.5 PlexMono,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;height:0;min-height:100%;scrollbar-width:thin}
+.term form{display:flex;gap:10px;padding:14px 20px;border-top:1px solid var(--line)}.term input{flex:1;min-width:0;font:500 18px PlexMono,monospace;color:var(--ink);background:#0c100e;border:1px solid var(--line);border-radius:10px;min-height:46px;padding:4px 14px}
+.term .row{padding:0 20px 18px}.term .row button{font:500 16px PlexMono,monospace;padding:6px 14px}
+.inside{border-top:1px solid var(--line);padding:22px 24px;display:grid;gap:16px}
+.inhead{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center}
+.stages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.stages div{background:var(--faint);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:6px;align-content:start;min-height:92px}
+.stages span{color:var(--soft);font-size:16px}.stages b{font:500 17px/1.35 PlexMono,monospace;overflow-wrap:anywhere}.stages .none b{color:var(--soft);opacity:.6}.stages .hold{border-color:var(--amber)}
+#why{min-height:1.55em;color:var(--soft)}
+.nums{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}.nums div{padding:16px 24px;display:grid;gap:2px}.nums div+div{border-left:1px solid var(--line)}.nums span{color:var(--soft);font-size:16px}.nums b{font:500 24px/1.2 PlexMono,monospace;font-variant-numeric:tabular-nums}
+@media(max-width:900px){.two2{grid-template-columns:minmax(0,1fr)}.term{border-left:0;border-top:1px solid var(--line);grid-template-rows:340px auto auto}.nums{grid-template-columns:1fr 1fr}.nums div:nth-child(3){border-left:0}.nums div:nth-child(n+3){border-top:1px solid var(--line)}.stages{grid-template-columns:minmax(0,1fr);gap:6px}.stages div{grid-template-columns:7.5em 1fr;min-height:0;padding:9px 12px}.shot2,.inside{padding:16px}#out{padding:16px 12px;font-size:min(14px,3.3vw)}.term form,.term .row{padding-inline:12px}.nums div{padding:14px 16px}.nums b{font-size:20px}}
+</style>
+<main>
+<div class="wrap head"><h1>A computer from scratch</h1><p class="lead">I designed the processor, then wrote the operating system that runs on it. Both are running right now in your browser, five programs at once. Type a command, or stop time and step through it.</p></div>
+<div class="wrap"><div class="stage pc">
+<div class="two2"><div class="shot2"><canvas id="screen" width="128" height="96" role="img" aria-label="The computer's screen: Game of Life, a fractal, a turning cube, and a chart of which program is running"></canvas>
+<div class="legend"><span>Top left: Game of Life</span><span>Top right: fractal</span><span>Bottom left: cube</span><span>Bottom right: whose turn it is</span></div></div>
+<div class="term"><pre id="out" tabindex="0" aria-label="Terminal"></pre><form id="f"><input id="cmd" aria-label="Command" placeholder="Type a command" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"><button class="go">Enter</button></form><div class="row" id="eg"></div></div></div>
+<div class="inside"><div class="inhead"><h3>Inside the processor</h3><div class="row"><button id="pause">Pause</button><button id="step">Step one cycle</button><button id="step50">Step 50</button></div></div>
+<div class="stages" id="stages"></div><p id="why" role="status"></p></div>
+<div class="nums"><div><span>Speed right now</span><b id="n-s">0 MHz</b></div><div><span>Instructions</span><b id="n-i">0</b></div><div><span>Cycles for each</span><b id="n-c">0</b></div><div><span>Mistakes found</span><b id="n-e">0</b></div></div>
+</div>
+<p class="meta" style="margin-top:14px">This is the actual chip design, turned into a program your browser can run. After every instruction, a second, separate model checks that the processor got it right.</p></div>
+
+<section><div class="wrap two"><h2>Things to try</h2><div><dl class="facts">
+<div><dt class="mono">ps</dt><dd>See what's running and how much of the processor it uses</dd></div>
+<div><dt class="mono">nice fractal 5</dt><dd>Put the fractal ahead of the other pictures. They freeze, because it never rests</dd></div>
+<div><dt class="mono">nice fractal 1</dt><dd>Send it to the back again, and everything moves</dd></div>
+<div><dt class="mono">run crash</dt><dd>Start a broken program. The system stops it and nothing else notices</dd></div>
+<div><dt class="mono">kill cube</dt><dd>Stop the cube. <span class="mono">run cube</span> brings it back</dd></div></dl></div></div></section>
+
+<section style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap"><h2>From wires to windows</h2><div class="steps">
+<div><h3>Processor</h3><p class="soft">32-bit RISC-V, written in SystemVerilog. Five instructions are in progress at once, and it guesses which way branches go.</p></div>
+<div><h3>Kernel</h3><p class="soft">Written in C and a little assembly. It switches programs hundreds of times a second and makes sure the urgent ones go first.</p></div>
+<div><h3>Programs</h3><p class="soft">A shell and four demos, compiled with the normal RISC-V compiler.</p></div>
+<div><h3>Proof</h3><p class="soft">Millions of random instructions, compared one by one with a separate model.</p></div></div></div></section>
+
+<section><div class="wrap two"><h2>Does it really work?</h2><div><dl class="facts">
+<div><dt>Official RISC-V tests</dt><dd class="mono">62 of 62</dd></div>
+<div><dt>Random instructions checked</dt><dd class="mono">25 million, no differences</dd></div>
+<div><dt>Bugs I planted to test the tests</dt><dd class="mono">13 of 13 caught</dd></div>
+<div><dt>CoreMark, the usual speed test</dt><dd class="mono">3.06 per MHz</dd></div>
+<div><dt>Speed on a small FPGA</dt><dd class="mono" id="fmax">about 43 MHz, from the timing report</dd></div></dl>
+<p class="soft" style="margin-top:20px">It hasn't been loaded onto a real FPGA board yet. That's the next step.</p><div class="links" style="margin-top:20px"><a class="btn go" href="https://github.com/nahian-sajid/riscv-computer">See the code</a></div></div></div></section>
+</main>
+<script src="computer.js"></script><script src="disasm.js"></script>
+<script>
+(async () => {
+const $ = id => document.getElementById(id), [M, image] = await Promise.all([Computer(), fetch("demo.bin").then(r => r.arrayBuffer())]);
+M.HEAPU8.set(new Uint8Array(image), M._pc_image()); M._pc_start();
+const g = $("screen").getContext("2d"), img = g.createImageData(128, 96), px = new Uint32Array(img.data.buffer), shade = new Uint32Array(256).map((_, c) => 255 << 24 | (c & 3) * 85 << 16 | Math.round((c >> 2 & 7) * 36.4) << 8 | Math.round((c >> 5) * 36.4));
+let text = "", paused = false, seen = true, quota = 40000, last = 0, mark = 0, markAt = 0, tick = 0;
+function listen() { let c, changed = false; while ((c = M._pc_read()) >= 0) { changed = true; if (c === 8) text = text.slice(0, -1); else text += String.fromCharCode(c); } if (changed) { if (text.length > 6000) text = text.slice(-5000); const o = $("out"); o.textContent = text; o.scrollTop = o.scrollHeight; } }
+function paint() { const at = M._pc_screen(), h = M.HEAPU8; for (let i = 0; i < 12288; i++) px[i] = shade[h[at + i]]; g.putImageData(img, 0, 0); }
+const look = () => { const p = M._pc_state() >> 2; return M.HEAPU32.slice(p, p + 59); };
+const NAMES = ["Fetch", "Decode", "Execute", "Memory", "Write back"], boxes = NAMES.map(n => { const d = document.createElement("div"), s = document.createElement("span"), b = document.createElement("b"); s.textContent = n; d.append(s, b); $("stages").append(d); return d; });
+function stages(s) { boxes.forEach((d, i) => { const v = s[9 + 3 * i], pc = s[10 + 3 * i], w = s[11 + 3 * i] | 0; d.className = v ? (s[25] && i < 3) || (s[24] && i < 2) ? "hold" : "" : "none"; d.lastChild.textContent = v ? disasm(w, pc) : "empty"; });
+  $("why").textContent = !paused ? "It's running too fast to follow. Pause it to look." : s[26] ? "It went somewhere it didn't expect, so the instructions behind it get thrown away." : s[25] ? "Execute needs more time, so everything behind it waits." : s[24] ? "Decode waits one cycle for a value that's still coming from memory." : "All moving. Each instruction goes one stage to the right every cycle."; }
+const big = n => n < 1e6 ? n.toLocaleString("en-CA") : (n / 1e6).toFixed(1) + " million";
+function numbers(s, now) { const cycles = s[0] + s[1] * 2 ** 32, ins = s[2] + s[3] * 2 ** 32; if (now - markAt > 600) { $("n-s").textContent = paused ? "Paused" : ((cycles - mark) / (now - markAt) / 1000).toFixed(1) + " MHz"; mark = cycles; markAt = now; } $("n-i").textContent = big(ins); $("n-c").textContent = (cycles / ins).toFixed(2); $("n-e").textContent = s[8] ? "0" : "1"; }
+function frame(now) { requestAnimationFrame(frame); if (!seen || document.hidden) { last = 0; markAt = now; mark = look()[0]; return; }
+  if (!paused) { const t = performance.now(); M._pc_run(quota); const took = performance.now() - t; quota = Math.max(4000, Math.min(130000, quota * Math.min(1.3, Math.max(.6, 9 / Math.max(took, .5))))); listen(); paint(); }
+  if (++tick % 12 === 0) { const s = look(); numbers(s, now); if (!paused) stages(s); } }
+function pause(p) { paused = p; $("pause").textContent = p ? "Run" : "Pause"; $("n-s").textContent = p ? "Paused" : $("n-s").textContent; stages(look()); }
+$("pause").onclick = () => pause(!paused);
+const step = n => { if (!paused) pause(true); M._pc_run(n); listen(); paint(); const s = look(); stages(s); numbers(s, performance.now()); };
+$("step").onclick = () => step(1); $("step50").onclick = () => step(50);
+function send(t) { if (paused) pause(false); for (const c of t + "\n") { const k = c.charCodeAt(0); if (k < 127) M._pc_type(k); } }
+$("f").onsubmit = e => { e.preventDefault(); if ($("cmd").value.trim()) send($("cmd").value); $("cmd").value = ""; };
+for (const c of ["ps", "nice fractal 5", "nice fractal 1", "run crash", "help"]) { const b = document.createElement("button"); b.type = "button"; b.textContent = c; b.onclick = () => send(c); $("eg").append(b); }
+new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe(document.querySelector(".stage"));
+M._pc_run(600000); listen(); paint(); stages(look()); requestAnimationFrame(frame); setTimeout(() => { if (!/> ps/.test(text)) send("ps"); }, 2500);
+window.pc = { step, send, look, text: () => text };
+})();
+</script>

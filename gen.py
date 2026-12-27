@@ -509,6 +509,30 @@ def card_mult(t):
                 "SystemVerilog \u00b7 Python \u00b7 Yosys", "".join(o), "".join(css))
 
 
+def card_computer(t):
+    """Wide card. Instructions move through the five stages, one step at a time."""
+    W, H = 1200, 400
+    names = ["Fetch", "Decode", "Execute", "Memory", "Write back"]
+    code = ["lw a0, 0(s1)", "addi s1, s1, 4", "mul a0, a0, a2", "add a1, a1, a0", "bne s1, s2", "sw a1, 0(sp)"]
+    o = [rect(7, 7, W - 14, H - 14, 18, t["bg"], t["line"], 'stroke-width="2"'),
+         f'<clipPath id="k"><path d="M8 212V25A17 17 0 0 1 25 8H1175A17 17 0 0 1 1192 25V212Z"/></clipPath>',
+         f'<g clip-path="url(#k)">{rect(8, 8, 1184, 204, 0, t["panel"])}']
+    for i, n in enumerate(names):
+        x = 34 + i * 229
+        o += [text(x + 4, 52, n, 21, "s"), rect(x, 70, 215, 108, 12, t["faint"], t["line"], 'stroke-width="2"')]
+    css = []
+    n = len(code)
+    for i, c in enumerate(code):
+        o.append(f'<g class="ins" style="animation-delay:{-i * 2}s">{rect(48, 98, 187, 52, 8, t["tint"], t["accent"], """stroke-width="2" """)}{text(141, 131, c, 19, "m", "middle")}</g>')
+    stops = "".join(f"{k * 100 / n:.2f}%,{(k + .72) * 100 / n:.2f}%{{transform:translateX({229 * k}px);opacity:1}}" for k in range(5))
+    css.append(f".ins{{animation:ins {2 * n}s cubic-bezier(.5,0,.2,1) infinite}}@keyframes ins{{{stops}{5 * 100 / n:.2f}%{{transform:translateX(1145px);opacity:0}}{5.1 * 100 / n:.2f}%,99.9%{{transform:translateX(-229px);opacity:0}}}}")
+    o += ["</g>", path("M8 212H1192", t["line"], 2), text(34, 264, "A computer from scratch", 32, "b", extra='letter-spacing="-.3"'),
+          text(34, 304, "My own RISC-V processor, running an operating system I wrote for it. Five programs at once, live in", 21, "s"),
+          text(34, 334, "your browser. Passes all 62 official tests, and 25 million random instructions with no mistakes.", 21, "s"),
+          text(34, 372, "SystemVerilog \u00b7 C \u00b7 RISC-V assembly \u00b7 Verilator \u00b7 WebAssembly", 19, "m g")]
+    return svg(W, H, t, "A computer from scratch. A RISC-V processor and an operating system, running in your browser.", "".join(css), "\n".join(o))
+
+
 # ---------------------------------------------------------------- stack
 
 LAYERS = [
@@ -624,7 +648,7 @@ def main():
         pages |= {"hero": hero, "button": button, "stack": stack, "card-hiantra": card_hiantra, "card-asl": card_asl,
                   "card-carcare": card_carcare, "card-ckd": card_ckd, "card-vug": card_vug, "card-iot": card_iot,
                   "card-app": card_app, "card-verify": card_verify,
-                  "card-bottling": card_bottling, "card-pump": card_pump, "card-rover": card_rover, "card-mult": card_mult}
+                  "card-bottling": card_bottling, "card-pump": card_pump, "card-rover": card_rover, "card-mult": card_mult, "card-computer": card_computer}
     for theme, t in THEMES.items():
         for name, draw in pages.items():
             out = ROOT / "assets" / theme / f"{name}.svg"
