@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Approximate multiplier | Nahian Sajid</title>
+<meta name="description" content="Draw a digit, take half the multiplier away and see if a neural network can still read it.">
+<meta property="og:title" content="Approximate multiplier">
+<meta property="og:description" content="Draw a digit, take half the multiplier away and see if a neural network can still read it.">
+<meta property="og:url" content="https://nahian-sajid.github.io/nahian-sajid/multiplier/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='4' width='20' height='24' rx='3' fill='%2317784a'/%3E%3Cpath d='M2 10h4M2 16h4M2 22h4M26 10h4M26 16h4M26 22h4' stroke='%2317784a' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../site/page.css">
+</head>
+<body>
+<header class="wrap top"><a href="https://github.com/nahian-sajid"><strong>Nahian Sajid</strong></a><a href="mailto:nahiantra@gmail.com">Email me</a></header>
+<style>
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+.pad2{padding:28px;display:grid;gap:18px;align-content:start}.pad2+.pad2{border-left:1px solid var(--line)}
+#draw{width:100%;max-width:440px;aspect-ratio:1;border-radius:14px;background:#111613;cursor:crosshair;touch-action:none;display:block}
+.ans{display:grid;gap:12px}
+.ans>div{display:grid;grid-template-columns:76px 1fr;gap:18px;align-items:center;padding:14px 18px;border:1px solid var(--line);border-radius:12px}
+.ans b{font-size:60px;line-height:1;text-align:center}.ans .bad b{color:var(--red)}
+.bars{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;height:56px;align-items:end;margin-top:8px}
+.bars i{background:var(--line);border-radius:3px 3px 0 0;height:calc(3px + var(--h)*53px);transition:height .18s var(--ease)}.bars i.top{background:var(--accent)}
+.cutrow{border-top:1px solid var(--line);padding:22px 28px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px 40px;align-items:center}
+.cutrow label{font-weight:600;display:grid;gap:6px}.big{font-size:clamp(26px,3vw,38px);font-weight:600;letter-spacing:-.02em;line-height:1.15}
+.sum{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;font-size:24px}
+.sum input{font:500 24px PlexMono,monospace;width:6.2em;min-height:52px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:4px 12px}
+.bits{overflow-x:auto;margin-top:26px}.bits table{border-collapse:separate;border-spacing:4px;font:500 17px PlexMono,monospace;min-width:760px;width:100%;table-layout:fixed}
+.bits td{height:36px;text-align:center;border-radius:6px;background:var(--faint)}.bits th{font:500 16px Plex,sans-serif;text-align:left;color:var(--soft);width:132px;white-space:nowrap}
+.bits .off{background:none;color:var(--soft);opacity:.45}.bits .f{background:var(--warm);color:var(--amber)}.bits .r{background:var(--tint);color:var(--accent);font-weight:600}.bits .n{background:none}
+.res{display:flex;flex-wrap:wrap;gap:10px 40px;margin-top:22px;font-size:20px}.res b{font-family:PlexMono,monospace;font-size:26px;display:block}
+@media(max-width:480px){.sum input{width:4.3em;font-size:20px}.sum button{font-size:16px;padding:8px 14px}}
+@media(max-width:900px){.lab,.cutrow{grid-template-columns:minmax(0,1fr)}.pad2+.pad2{border-left:0;border-top:1px solid var(--line)}.pad2,.cutrow{padding:20px 18px}#draw{max-width:none}.ans b{font-size:48px}.ans>div{grid-template-columns:48px 1fr;padding:12px 14px}}
+</style>
+<main>
+<div class="wrap head"><h1>Approximate multiplier</h1><p class="lead">Neural networks are mostly multiplication. This chip design leaves out half of the multiplier, and the network still gets the answer. Draw a digit and take parts away yourself.</p></div>
+<div class="wrap"><div class="stage">
+<div class="lab"><div class="pad2"><h3>Draw a digit</h3><canvas id="draw" width="448" height="448" role="img" aria-label="Drawing area. Use the sample buttons if you can't draw."></canvas><div class="row"><button id="clear">Clear</button><button id="sample">Give me one</button></div></div>
+<div class="pad2"><h3>What each multiplier makes the network say</h3><div class="ans" id="ans" aria-live="polite"></div><p class="meta" id="note"></p></div></div>
+<div class="cutrow"><label for="cut"><span>Columns left out: <span id="cutv"></span></span><input type="range" id="cut" min="0" max="8" value="7"></label><p class="big" id="size"></p></div>
+</div>
+<p class="meta" style="margin-top:14px">Every one of the 109,184 multiplications in the network goes through the design you picked, in your browser. Sizes are transistor estimates, not a measured chip.</p></div>
+
+<section><div class="wrap"><h2>Inside one multiplication</h2><p class="soft" style="margin:16px 0 26px;max-width:40em">Instead of eight rows, it reads the first number in pairs of bits and adds four. The faded columns are never built. The slider above changes this too.</p>
+<div class="stage pad"><div class="sum"><input id="a" type="number" min="-128" max="127" value="57" aria-label="First number"><span>×</span><input id="b" type="number" min="-128" max="127" value="-83" aria-label="Second number"><button id="zero">Try 0 × 90</button><button id="flip">Try −128 × −128</button></div>
+<div class="bits"><table id="bits"></table></div><div class="res" id="res" aria-live="polite"></div></div></div></section>
+
+<section style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap two"><div><h2>What it costs</h2><p class="soft" style="margin-top:16px;max-width:26em">2,000 handwritten digits the network never saw, with every multiplication done by each design.</p></div><div><dl class="facts" id="cost"></dl></div></div></section>
+
+<section><div class="wrap two"><h2>Two bugs in the first version</h2><div class="prose"><p>In 2025 five of us built the first design for a class. In our report, accuracy fell from 96% to 84% when every layer used it. In 2026 I tested it on all 65,536 possible inputs and found out why.</p><p><strong>Zero times anything gave 16.</strong> Most inputs in a neural network are zero, so those 16s piled up. How much it hurts depends on the network: the one on this page only loses about one point. One small gate fixes it.</p><p><strong>140 products had the wrong sign.</strong> −128 × −128 came out negative because a row was one bit too short. Try it above.</p><p>Then I wrote the design again and checked it on every input, at every setting, against a separate model.</p><div class="links"><a class="btn go" href="https://github.com/nahian-sajid/multiplexerbooth">See the code</a><a class="btn" href="https://github.com/nahian-sajid/nahianport/blob/main/public/projects/booth-multiplier/Approximate-Radix-4-Booth-Multiplier.pdf">Read the 2025 report</a></div></div></div></section>
+</main>
+<script src="booth.js"></script>
+<script>
+(async () => {
+const $ = id => document.getElementById(id), D = await (await fetch("digits.json")).json(), num = n => n.toLocaleString("en-CA").replace("-", "−");
+const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), L = D.layers.map(([n, m, w, b, r]) => ({ n, m, w: new Int8Array(bytes(w).buffer), b, r }));
+function think(kind, x) { const T = Booth.table(kind); for (let l = 0; l < 3; l++) { const { n, m, w, b, r } = L[l], y = new Float64Array(b); for (let i = 0; i < n; i++) { const row = x[i] + 128 << 8, o = i * m; for (let j = 0; j < m; j++) y[j] += T[row | w[o + j] + 128]; } if (l === 2) return y; x = Array.from(y, v => { v = Math.max(v, 0) * r; const f = Math.floor(v), d = v - f; return Math.min(127, d > .5 || d === .5 && f % 2 ? f + 1 : f); }); } }
+// Drawing, then centered in a 28 x 28 frame like the pictures the network learned from
+const c = $("draw"), g = c.getContext("2d", { willReadFrequently: true }); let down = null, input = null, seen = 0, busy = 0;
+function wipe() { g.fillStyle = "#111613"; g.fillRect(0, 0, 448, 448); }
+function ink() { const p = g.getImageData(0, 0, 448, 448).data; let x0 = 448, x1 = 0, y0 = 448, y1 = 0; for (let y = 0; y < 448; y += 2) for (let x = 0; x < 448; x += 2) if (p[(y * 448 + x) * 4] > 90) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 - x0 < 12 && y1 - y0 < 12) return null; const s = 20 / Math.max(x1 - x0, y1 - y0, 60), t = document.createElement("canvas"); t.width = t.height = 28; const q = t.getContext("2d", { willReadFrequently: true }), put = (dx, dy) => { q.fillStyle = "#000"; q.fillRect(0, 0, 28, 28); q.imageSmoothingQuality = "high"; q.filter = "grayscale(1)"; q.drawImage(c, x0 - 8, y0 - 8, x1 - x0 + 16, y1 - y0 + 16, 14 - (x1 - x0 + 16) * s / 2 + dx, 14 - (y1 - y0 + 16) * s / 2 + dy, (x1 - x0 + 16) * s, (y1 - y0 + 16) * s); const d = q.getImageData(0, 0, 28, 28).data; return Array.from({ length: 784 }, (_, i) => Math.max(0, Math.min(127, Math.round((d[i * 4] - 22) / 210 * 127)))); };
+  let v = put(0, 0), m = 0, mx = 0, my = 0; v.forEach((k, i) => { m += k; mx += k * (i % 28); my += k * Math.floor(i / 28); }); return m ? put(13.5 - mx / m, 13.5 - my / m) : null; }
+const at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 448, (e.clientY - r.top) / r.height * 448]; };
+c.onpointerdown = e => { if (seen) { wipe(); seen = 0; } c.setPointerCapture(e.pointerId); down = at(e); stroke(down); };
+c.onpointermove = e => { if (down) { const p = at(e); stroke(p); down = p; } };
+c.onpointerup = c.onpointercancel = () => { down = null; update(); };
+function stroke(p) { g.strokeStyle = "#e8ede6"; g.lineWidth = 34; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(...down); g.lineTo(p[0] + .01, p[1]); g.stroke(); if (!busy) { busy = 1; requestAnimationFrame(() => { busy = 0; update(); }); } }
+function update() { input = ink(); show(); }
+let ex = 3; function sample() { const p = bytes(D.examples[ex = (ex * 3 + 1) % 10]); const t = document.createElement("canvas"); t.width = t.height = 28; const q = t.getContext("2d"), im = q.createImageData(28, 28); p.forEach((v, i) => { const k = v / 127; im.data.set([17 + 215 * k, 22 + 215 * k, 19 + 211 * k, 255], i * 4); }); q.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(t, 0, 0, 448, 448); seen = 1; input = Array.from(p); show(); }
+function show() { const cut = +$("cut").value, list = [["Exact multiplier", "0"], [cut ? `This design, ${cut} column${cut > 1 ? "s" : ""} left out` : "This design, nothing left out", String(cut)], ["The 2025 design", "old"]]; const out = input && list.map(([, k]) => Array.from(think(k, input))), best = out && out.map(o => o.indexOf(Math.max(...o)));
+  $("ans").replaceChildren(...list.map(([name], i) => { const d = document.createElement("div"), b = document.createElement("b"), r = document.createElement("div"), h = document.createElement("div"); b.textContent = out ? best[i] : "?"; r.append(name); h.className = "bars"; h.setAttribute("aria-hidden", "true"); const o = out?.[i], m = o && Math.max(...o), n = o && Math.min(...o); for (let k = 0; k < 10; k++) { const s = document.createElement("i"); s.style.setProperty("--h", o ? ((o[k] - n) / (m - n || 1)) ** 2 : 0); if (o && k === best[i]) s.className = "top"; h.append(s); } r.append(h); d.append(b, r); if (out && best[i] !== best[0]) d.className = "bad"; return d; }));
+  $("note").textContent = out ? best[1] === best[0] ? "Bars show how strongly it leans to each digit, 0 to 9." : "The cheap design disagrees with the exact one on this drawing." : "Draw something, or press “Give me one”."; }
+// Bits
+const clamp = v => Math.max(-128, Math.min(127, Math.round(+v || 0)));
+function bits() { const cut = +$("cut").value, a = clamp($("a").value), b = clamp($("b").value), t = $("bits"), bit = (v, i) => v >> i & 1, line = (name, cell) => { const r = document.createElement("tr"), h = document.createElement("th"); h.textContent = name; r.append(h); for (let i = 15; i >= 0; i--) { const d = document.createElement("td"), [x, k] = cell(i); d.textContent = x; if (k) d.className = k; r.append(d); } return r; };
+  const R = Booth.rows(a, b), p = Booth.product(a, b, cut), o = Booth.old(a, b), e = a * b; t.replaceChildren(...R.map((r, n) => line(`${num(r.digit)} × ${num(b)}`, i => i < r.place ? ["", "n"] : [bit(r.value, i), i < cut ? "off" : ""])), line("Average filled in", i => i < cut ? [a ? bit(Booth.FILL[cut], i) : 0, "f"] : ["", "n"]), line("Product", i => [bit(p, i), "r"]));
+  $("res").innerHTML = ""; for (const [n, v] of [["This design", num(p)], ["Exact answer", num(e)], ["Off by", num(Math.abs(p - e))], ["2025 design said", num(o)]]) { const d = document.createElement("div"), k = document.createElement("b"); k.textContent = v; d.append(n, k); if (n[0] === "2" && Math.abs(o - e) > 200) k.style.color = "var(--red)"; $("res").append(d); } }
+function size() { const cut = +$("cut").value, s = Booth.SIZE[cut]; $("cutv").textContent = cut; $("size").textContent = cut ? `${Math.round(100 - s / 27.02)}% less hardware` : "The full multiplier"; }
+$("cut").oninput = () => { size(); bits(); show(); }; for (const k of ["a", "b"]) { $(k).oninput = bits; $(k).onblur = () => { $(k).value = clamp($(k).value); }; }
+const set = (a, b) => { $("a").value = a; $("b").value = b; bits(); }; $("zero").onclick = () => set(0, 90); $("flip").onclick = () => set(-128, -128);
+$("clear").onclick = () => { wipe(); seen = 0; input = null; show(); }; $("sample").onclick = sample;
+const pct = k => (D.accuracy[k] * 100).toFixed(1) + "%"; for (const [n, k, s] of [["Exact", "exact", 0], ["5 columns left out", "cut5", 5], ["7 left out", "cut7", 7], ["8 left out", "cut8", 8], ["The 2025 design", "2025", -1]]) { const d = document.createElement("div"), a = document.createElement("dt"), b = document.createElement("dd"); a.textContent = n; b.className = "mono"; b.textContent = pct(k) + (s > 0 ? `, ${Math.round(100 - Booth.SIZE[s] / 27.02)}% less hardware` : ""); d.append(a, b); $("cost").append(d); }
+wipe(); size(); bits(); sample(); window.mul = { think, D, bytes };
+})();
+</script>
+
+<footer class="next"><div class="wrap"><p class="soft">Next project</p><a href="../bottling/">FPGA bottling line</a></div></footer>
+</body>
+</html>

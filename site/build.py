@@ -4,6 +4,7 @@ ROOT = Path(__file__).parent.parent
 PAGES = [
     ("asl", "Two-way ASL translator", "Type a sentence and watch it signed, or sign to your camera and read it in English."),
     ("rover", "Robot navigation", "A robot maps a building it has never seen and finds its way around. Send it somewhere, or drop a box in front of it."),
+    ("multiplier", "Approximate multiplier", "Draw a digit, take half the multiplier away and see if a neural network can still read it."),
     ("bottling", "FPGA bottling line", "A chip runs the line and a neural network checks each bottle. Try to break the controller while it works."),
     ("pump", "Pump digital twin", "Give a pump a fault and see how early a trained model notices. It runs in your browser."),
     ("carcare", "CarCare", "Scan a dashboard light, park a car and find your way back. Then open the real app."),
