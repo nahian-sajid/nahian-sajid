@@ -1,136 +1,190 @@
 <style>
-.tr{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr)}
-.fig{position:relative;background:var(--faint);min-height:560px}.fig canvas{position:absolute;inset:0;width:100%;height:100%}
-.now{position:absolute;left:24px;top:20px;font-size:clamp(24px,2.6vw,36px);font-weight:600;letter-spacing:-.02em;line-height:1.1}
-.ctl{position:absolute;left:20px;right:20px;bottom:20px;justify-content:space-between}
-.io{border-left:1px solid var(--line);display:grid;gap:26px;align-content:start}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tabs button{padding-inline:8px}
-.io label,.lbl{display:block;font-weight:600;margin-bottom:10px}
-#say{font:inherit;font-size:22px;line-height:1.35;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;width:100%;height:88px;resize:none}
-.try button,.tray button{font-weight:500;font-size:16px;padding:6px 14px}
-.gloss{display:flex;flex-wrap:wrap;gap:6px 8px;min-height:84px;align-content:start;margin:0;padding:0;list-style:none}
-.gloss li{font:500 17px/1 PlexMono,Consolas,monospace;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
-.gloss li.on{background:var(--accent);border-color:var(--accent);color:var(--on)}.gloss li.sp{padding-inline:8px;border-style:dashed}
-#why{margin:0;padding:0;list-style:none;display:grid;gap:6px;min-height:104px;align-content:start;font-size:17px;color:var(--soft)}
-.tray{max-height:236px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px}
-#eng{font-size:26px;line-height:1.25;font-weight:600;min-height:66px}
-[hidden]{display:none!important}
-.shot{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:14px}
-@media(max-width:980px){.tr{grid-template-columns:minmax(0,1fr)}.fig{min-height:0;height:min(112vw,520px)}.io{border-left:0;border-top:1px solid var(--line)}}
-@media(max-width:480px){.now{left:16px;top:14px}.ctl{left:12px;right:12px;bottom:12px}}
+.talk{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr)}
+.see{background:#161c18;display:grid;grid-template-rows:600px auto;align-content:start;color-scheme:dark;--ink:#e8ede6;--line:#36413a;--faint:#222a25;--accent:#5fd296;--on:#0d120f}
+.air{position:relative;overflow:hidden}
+.see canvas{position:absolute;inset:0;width:100%;height:100%}
+.see p{position:absolute;left:24px;right:24px;top:18px;color:#e8ede6;font-size:clamp(22px,2.4vw,32px);font-weight:600;letter-spacing:-.01em;line-height:1.2}
+.see .row[hidden]{display:none!important}
+.see .row{padding:14px 20px;border-top:1px solid var(--line)}
+.side{padding:28px;display:grid;gap:22px;align-content:start;border-left:1px solid var(--line)}.side[hidden]{display:none}
+.pick{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+.pick button{border:0;border-radius:0;background:none;min-height:64px;font-size:20px;color:var(--soft);border-bottom:3px solid transparent}
+.pick button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+.side form{display:grid;gap:10px}.side label{font-weight:600}
+.side input{font:inherit;font-size:20px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;min-height:54px;padding:8px 14px;width:100%}
+.words{display:flex;flex-wrap:wrap;gap:8px;min-height:44px}
+.words span{padding:7px 14px;border-radius:8px;border:1px solid var(--line);font-weight:600}
+.words .on{background:var(--accent);border-color:var(--accent);color:var(--on)}
+.small{font-size:16px;color:var(--soft);display:grid;gap:4px}
+.try button{min-height:44px;font-weight:500;font-size:16px}
+.guess{display:grid;gap:8px}
+.guess button{display:grid;grid-template-columns:8.5em 1fr 3em;gap:12px;width:100%;font-weight:600;text-align:left;justify-content:stretch}
+.guess i{height:8px;border-radius:4px;background:var(--line);overflow:hidden;display:block}.guess i::before{content:"";display:block;height:100%;width:var(--p);background:var(--accent);transition:width .2s var(--ease)}
+.guess b{font-weight:500;text-align:right}
+.said{font-size:clamp(24px,2.4vw,32px);line-height:1.25;font-weight:600;min-height:1.25em}
+details summary{cursor:pointer;font-weight:600;padding:9px 0}
+@media(max-width:940px){.talk{grid-template-columns:minmax(0,1fr)}.see{grid-template-rows:min(100vw,460px) auto}.side{border-left:0;border-top:1px solid var(--line);padding:22px 18px}.pick button{font-size:17px;padding:8px}}
 </style>
 <main>
-<div class="wrap head"><h1>Two-way ASL translator</h1><p class="lead">A small device that helps someone who signs and someone who speaks understand each other, with no internet. Type a sentence and watch it signed.</p></div>
-<div class="wrap"><div class="stage tr">
-<div class="fig"><canvas id="c" role="img" aria-label="A figure signing the sentence"></canvas><div class="now" id="now" aria-hidden="true"></div>
-<div class="row ctl"><button id="play" disabled>Loading signs</button><button id="slow" aria-pressed="false">Slow</button></div></div>
-<div class="io pad">
-<div class="tabs"><button id="t1" aria-pressed="true">English to signs</button><button id="t2" aria-pressed="false">Signs to English</button></div>
-<div id="p1" style="display:grid;gap:26px">
-<div><label for="say">Your sentence</label><textarea id="say" maxlength="90" spellcheck="false">Where are you going tomorrow?</textarea>
-<div class="row try" style="margin-top:12px"><button data-s="I don't understand">I don't understand</button><button data-s="My brother wants water">My brother wants water</button><button data-s="Thank you Sam">Thank you Sam</button></div></div>
-<div><span class="lbl">What gets signed</span><ol class="gloss" id="g1" aria-live="polite"></ol></div>
-<div><span class="lbl">What changed</span><ul id="why"></ul></div></div>
-<div id="p2" style="display:grid;gap:26px" hidden>
-<div><span class="lbl">Tap signs in the order they're made</span><div class="row tray" id="tray"></div></div>
-<div><span class="lbl">Signs so far</span><ol class="gloss" id="g2"></ol><div class="row try" style="margin-top:12px"><button id="undo">Remove last</button><button id="clear">Clear</button></div></div>
-<div><span class="lbl">In English</span><div id="eng" role="status"></div></div></div>
+<div class="wrap head"><h1>Sign language translator</h1><p class="lead">It turns English into sign language, and signs back into English. The real one runs on a Raspberry Pi with no internet. Try both directions here.</p></div>
+<div class="wrap"><div class="stage">
+<div class="pick" role="tablist"><button role="tab" id="t-sign" aria-controls="p-sign" aria-selected="true">English to signs</button><button role="tab" id="t-read" aria-controls="p-read" aria-selected="false" tabindex="-1">Signs to English</button></div>
+<div class="talk">
+<div class="see"><div class="air"><canvas id="fig" role="img" aria-label="A figure signing"></canvas><p id="cap" aria-hidden="true"></p></div><div class="row"><button id="again">Play again</button><button id="slow" aria-pressed="false">Slow</button></div></div>
+<div class="side" id="p-sign" role="tabpanel" aria-labelledby="t-sign">
+<form id="f"><label for="txt">Type a sentence</label><input id="txt" maxlength="90" autocomplete="off" value="Where do you work?" enterkeyhint="go"><div class="row"><button class="go">Sign it</button><button type="button" id="mic" hidden>Speak</button></div></form>
+<div class="row try" id="eg"></div>
+<div style="display:grid;gap:10px"><h3>In sign order</h3><div class="words" id="words" aria-live="polite"></div><div class="small" id="why"></div></div>
+</div>
+<div class="side" id="p-read" role="tabpanel" aria-labelledby="t-read" hidden>
+<div class="row"><button id="rec" class="go">Watch a recording</button><button id="cam">Use my camera</button></div>
+<p id="state" role="status" class="soft"></p>
+<div style="display:grid;gap:10px"><h3>What it thinks it saw</h3><div class="guess" id="guess"></div></div>
+<div style="display:grid;gap:10px"><h3>In English</h3><p class="said" id="said" aria-live="polite"></p><div class="row"><button id="clear">Start over</button></div></div>
+<details><summary>The 25 signs it can read</summary><p class="small" style="margin:4px 0 12px">Pick one to see how it's signed.</p><div class="row try" id="know"></div></details>
+</div>
 </div></div>
-<p class="meta" id="state" role="status" style="margin-top:14px">The figure is moved by the project's own recorded sign clips. Nothing you type leaves this page.</p></div>
+<p class="meta" style="margin-top:14px">Your camera picture stays on your device. Nothing is uploaded or saved. This is a student project, so please don't learn sign language from it.</p></div>
 
-<section><div class="wrap"><h2>Two ways through one device</h2><div class="steps">
-<div><h3>Hear</h3><p class="soft">Vosk turns speech into text on the Pi itself.</p></div>
-<div><h3>Reorder</h3><p class="soft">ASL is its own language, so words can't be swapped one for one. Rules move the time first and the question last.</p></div>
-<div><h3>Sign</h3><p class="soft">Each word plays a recorded clip of 49 body and hand points. A word with no clip is spelled by hand.</p></div>
-<div><h3>Read signs back</h3><p class="soft">MediaPipe finds the hands in the camera, a classifier picks the sign, and the words are put back in English order.</p></div>
-</div></div></section>
+<section><div class="wrap two"><h2>How the two directions work</h2><div><dl class="facts">
+<div><dt>Listen</dt><dd>Vosk turns speech into text on the Pi itself</dd></div>
+<div><dt>Reorder</dt><dd>Sign language isn't English word for word, so rules move the time to the front and the question to the end</dd></div>
+<div><dt>Sign</dt><dd>A figure plays back recordings of our team and other signers, and spells any word it doesn't know</dd></div>
+<div><dt>Watch</dt><dd>MediaPipe finds the shoulders, elbows and 21 points on each hand</dd></div>
+<div><dt>Read</dt><dd>A small neural network compares the whole movement with the signs it learned</dd></div></dl></div></div></section>
 
-<section style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap two"><div class="prose"><h2>It fits in your hands</h2>
-<p>A Raspberry Pi 5, a touch screen, two microphones, a camera and four battery cells in a printed case.</p>
-<p>It answers in 1 to 3 seconds and runs for more than 2 hours on a charge. Everything stays on the device, so it works in a basement or on a bus.</p></div>
-<img class="shot" src="device.webp" width="960" height="1280" loading="lazy" alt="The finished translator, held in one hand"></div></section>
+<section style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap two"><div><h2>How well it reads signs</h2><p class="soft" style="margin-top:16px;max-width:26em">I trained a new, smaller network on the project's recordings so it could run in your browser. It has to choose between 25 signs.</p></div><div><dl class="facts">
+<div><dt>Our signer, on recordings it never saw</dt><dd class="mono">97% right</dd></div>
+<div><dt>Recordings from other sources</dt><dd class="mono">75% right, 92% in the top three</dd></div></dl><p class="soft" style="margin-top:20px">Most of what it learned came from one person. Different people and rooms are harder, so expect some wrong guesses on your own camera.</p></div></div></section>
 
-<section><div class="wrap two"><div><h2>What we built</h2><div class="links" style="margin-top:28px"><a class="btn go" href="https://github.com/nahian-sajid/Two-Way-ASL-Translator">See the code</a></div></div><div>
-<dl class="facts"><div><dt>Project</dt><dd>University capstone, built as a team</dd></div><div><dt>When</dt><dd>September 2025 to March 2026</dd></div><div><dt>Speech</dt><dd>Vosk, offline</dd></div><div><dt>Hands</dt><dd>MediaPipe, 21 points on each</dd></div><div><dt>App</dt><dd>Python and PySide6 on a Raspberry Pi 5</dd></div></dl>
-<p class="meta" style="margin-top:20px">This page runs a JavaScript copy of the project's grammar rules with its real clips. The device picks signs from the camera; here you tap them. It knows a limited set of words, doesn't show facial expressions, and is no replacement for an interpreter.</p></div></div></section>
+<section><div class="wrap two"><h2>The Raspberry Pi version</h2><div class="prose"><p>This was our team's capstone project in computer engineering at the University of Saskatchewan. It has a screen, camera and microphone, answers in 1 to 3 seconds and runs for over 2 hours on battery.</p><p>This page uses the same sign recordings and nearly the same word rules. The app stands in a similar sign for a few words it has no recording of. This page spells those instead.</p><div class="links"><a class="btn go" href="https://github.com/nahian-sajid/Two-Way-ASL-Translator">See the code</a></div></div></div></section>
 </main>
-<script src="grammar.js"></script>
+<script src="translate.js"></script>
 <script>
-(() => {
-const $ = id => document.getElementById(id), cv = $("c"), g = cv.getContext("2d"), calm = matchMedia("(prefers-reduced-motion:reduce)");
-let index, data, queue = [], at = -1, frame = 0, last = 0, raf = 0, rate = 1, pose = null, from = null, fade = 1, mode = 1, picked = [], example = true, typing, W = 0, H = 0, ink = {};
-const FPS = 12, FADE = .22, N = 49, label = t => t.replace("_", " ");
-const HAND = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14, 15, 16], [0, 17, 18, 19, 20], [13, 17]];
+(async () => {
+const $ = id => document.getElementById(id), c = $("fig"), g = c.getContext("2d"), calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const data = await (await fetch("signs.json")).json(), nice = s => s.replace("_", " "), cache = new Map();
+const i16 = b => new Int16Array(Uint8Array.from(atob(b), x => x.charCodeAt(0)).buffer);
+// A clip is frames of 45 points: head, two elbows, 21 for the left hand and 21 for the right. Units are shoulder widths.
+function clip(raw) { if (!cache.has(raw)) { const v = i16(raw[2]), frames = []; for (let i = 0; i < raw[0]; i++) frames.push(Float32Array.from(v.subarray(i * 90, i * 90 + 90), n => n === -32768 ? NaN : n / 1000)); cache.set(raw, { frames, fps: raw[1] }); } return cache.get(raw); }
+T.use(s => s in data.signs && s.length > 1);
 
-function colours() { const s = getComputedStyle(document.documentElement), i = document.createElement("i"); document.body.append(i); for (const k of ["ink", "accent", "panel", "line", "soft"]) { i.style.color = `var(--${k})`; ink[k] = getComputedStyle(i).color; } i.remove(); }
-function at_(sign, f) {   // the 49 points of one sign at a fractional frame
-  const [o, n] = index[sign], a = Math.min(n - 1, Math.floor(f)), b = Math.min(n - 1, a + 1), t = Math.min(1, f - a), out = new Float32Array(N * 2);
-  for (let i = 0; i < N * 2; i++) { const x = data[(o + a) * N * 2 + i], y = data[(o + b) * N * 2 + i]; out[i] = x === -32768 ? NaN : (x + (y - x) * t) / 4000; }
-  return out;
-}
-function mix(a, b, t) { if (!a || t >= 1) return b; const e = t * t * (3 - 2 * t), o = new Float32Array(N * 2); for (let i = 0; i < o.length; i++) o[i] = Number.isNaN(b[i]) ? NaN : Number.isNaN(a[i]) ? b[i] : a[i] + (b[i] - a[i]) * e; return o; }
+// Drawing
+const SIDE = [.5, -.5], CHAIN = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
+let pose = null, view = null;
+function rest(p) { // Center the head, and let hands without a recording hang down
+  const q = Float32Array.from(p), lean = p[0] * .75; for (let i = 0; i < 90; i += 2) q[i] -= i === 2 || i === 4 ? lean / 2 : lean; for (const k of [0, 1]) if (isNaN(q[6 + 42 * k])) { const s = SIDE[k] * 2, o = 6 + 42 * k; q[2 + 2 * k] = .66 * s; q[3 + 2 * k] = 1.05; for (let i = 0; i < 21; i++) { const f = i ? Math.floor((i - 1) / 4) : 2, j = i ? (i - 1) % 4 + 1 : 0; q[o + 2 * i] = s * (.62 + (2 - f) * -.045); q[o + 2 * i + 1] = 1.95 + j * .1; } } return q; }
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 function draw() {
-  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); if (!pose) return;
-  const k = cv.width / W; g.setTransform(k, 0, 0, k, 0, 0);
-  const u = Math.min(W * .3, H * .255), X = i => W / 2 + pose[i * 2] * u, Y = i => H * .56 + pose[i * 2 + 1] * u, has = i => !Number.isNaN(pose[i * 2]);
+  const w = c.clientWidth, h = c.clientHeight, d = Math.min(devicePixelRatio || 1, 2); if (!w) return;
+  if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+  if (view) return view(w, h, d);
+  if (!pose) return;
+  const k = Math.min(h / 3.5, w / 3.1), X = p => (w / 2 + p * k) * d, Y = p => (h * .47 + p * k) * d, L = k * d;
+  const p = pose, at = i => [X(p[2 * i]), Y(p[2 * i + 1])];
   g.lineCap = g.lineJoin = "round";
-  const line = (ids, w, c) => { g.beginPath(); ids.forEach((i, n) => n ? g.lineTo(X(i), Y(i)) : g.moveTo(X(i), Y(i))); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
-  // body
-  g.fillStyle = ink.panel; g.strokeStyle = ink.ink; g.lineWidth = u * .035;
-  const mx = (X(1) + X(2)) / 2, my = (Y(1) + Y(2)) / 2, sw = Math.abs(X(1) - X(2)) / 2;
-  const ny = Math.min(my - u * .1, Y(0) + u * .2), nx = X(0) * .6 + mx * .4;
-  g.beginPath(); g.moveTo(nx - u * .13, ny); g.quadraticCurveTo(mx - u * .13, my - u * .06, mx - sw, my + u * .02); g.quadraticCurveTo(mx - sw - u * .12, my + u * .06, mx - sw - u * .1, my + u * .3); g.lineTo(mx - sw * .82, H + 20); g.lineTo(mx + sw * .82, H + 20); g.lineTo(mx + sw + u * .1, my + u * .3); g.quadraticCurveTo(mx + sw + u * .12, my + u * .06, mx + sw, my + u * .02); g.quadraticCurveTo(mx + u * .13, my - u * .06, nx + u * .13, ny); g.fill(); g.stroke();
-  g.beginPath(); g.ellipse(X(0), Y(0), u * .27, u * .36, 0, 0, 7); g.fill(); g.stroke();
-  g.fillStyle = ink.ink; for (const s of [-1, 1]) { g.beginPath(); g.arc(X(0) + s * u * .1, Y(0) - u * .05, u * .024, 0, 7); g.fill(); }
-  g.beginPath(); g.arc(X(0), Y(0) + u * .07, u * .09, .5, 2.64); g.lineWidth = u * .025; g.stroke();
-  // arms, then hands on top
-  for (const [s, e, w, h] of [[1, 3, 5, 28], [2, 4, 6, 7]]) {
-    if (!has(e) || !has(w)) continue; const end = has(h) ? h : w;
-    line([s, e, end], u * .2, ink.ink); line([s, e, end], u * .135, ink.panel);
-  }
-  for (const h of [28, 7]) {
-    if (!has(h)) continue;
-    g.beginPath(); [0, 1, 5, 9, 13, 17].forEach((j, n) => n ? g.lineTo(X(h + j), Y(h + j)) : g.moveTo(X(h + j), Y(h + j))); g.closePath(); g.fillStyle = g.strokeStyle = ink.accent; g.lineWidth = u * .05; g.fill(); g.stroke();
-    for (const c of HAND) { line(c.map(j => h + j), u * .078, ink.panel); line(c.map(j => h + j), u * .052, ink.accent); }
-  }
+  const line = (pts, wd, col) => { g.strokeStyle = col; g.lineWidth = wd * L; g.beginPath(); pts.forEach(q => g.lineTo(...q)); g.stroke(); };
+  const hx = X(p[0]), hy = Y(p[1] - .05), skin = "#7d8f84", shirt = "#35443c";
+  g.fillStyle = shirt; g.beginPath(); g.moveTo(X(-.13), Y(-.27)); g.bezierCurveTo(X(-.35), Y(-.14), X(-.62), Y(-.12), X(-.6), Y(.2)); g.lineTo(X(-.46), Y(1)); g.lineTo(X(-.5), Y(2.6)); g.lineTo(X(.5), Y(2.6)); g.lineTo(X(.46), Y(1)); g.lineTo(X(.6), Y(.2)); g.bezierCurveTo(X(.62), Y(-.12), X(.35), Y(-.14), X(.13), Y(-.27)); g.fill();
+  line([[X(0), Y(-.1)], [hx, Y(-.42)]], .24, "#66776d");
+  g.fillStyle = "#232c27"; g.beginPath(); g.ellipse(hx, hy - .05 * L, .29 * L, .36 * L, 0, 0, 7); g.fill();
+  g.fillStyle = skin; g.beginPath(); g.ellipse(hx, hy + .02 * L, .25 * L, .33 * L, 0, 0, 7); g.fill();
+  g.fillStyle = "#1b231f"; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(hx + s * .095 * L, hy - .02 * L, .02 * L, .027 * L, 0, 0, 7); g.fill(); }
+  g.strokeStyle = "#1b231f"; g.lineWidth = .018 * L; g.beginPath(); g.arc(hx, hy + .1 * L, .085 * L, .25 * Math.PI, .75 * Math.PI); g.stroke();
+  for (const s of [0, 1]) line([[X(SIDE[s] * .96), Y(.06)], at(1 + s)], .235, "#405148");
+  for (const s of [0, 1]) line([at(1 + s), at(3 + 21 * s)], .145, skin);
+  for (const s of [0, 1]) { const o = 3 + 21 * s, col = s ? "#5fd296" : "#8fe3b6";
+    const palm = [0, 1, 5, 9, 13, 17].map(i => at(o + i));
+    for (const [wd, a, b] of [[.03, "#0d120f", "#0d120f"], [0, col, col]]) {
+      g.fillStyle = a; g.strokeStyle = a; g.lineWidth = (.07 + wd) * L; g.beginPath(); palm.forEach(q => g.lineTo(...q)); g.closePath(); g.fill(); g.stroke();
+      if (!wd) for (const ch of CHAIN) line((ch[0] === 1 ? ch : ch).map(i => at(o + i)), .062 + .03, "#0d120f");
+      for (const ch of CHAIN) line(ch.map(i => at(o + i)), .062 + wd, b);
+    } }
 }
-function mark() {
-  document.querySelectorAll("#g" + mode + " li").forEach((l, i) => l.classList.toggle("on", i === at));
-  $("now").textContent = at < 0 || !queue[at] ? "" : label(queue[at]);
+// Playing signs one after another
+let run = 0, last = null; const wait = ms => new Promise(r => setTimeout(r, ms)), pace = () => $("slow").getAttribute("aria-pressed") === "true" ? .45 : .85;
+async function play(list, on, id) {
+  for (const it of list) {
+    if (id !== run) return false; const k = clip(it.raw); let f = k.frames.map(v => rest(v)); if (it.letter) f = f.slice(Math.floor(f.length * .2), Math.ceil(f.length * .8));
+    on?.(it, 0); const from = pose || f[0], t0 = performance.now(), blend = calm ? 1 : it.letter ? 160 : 260;
+    await new Promise(done => { const step = t => { if (id !== run) return done(); const a = Math.max(0, t - t0); if (a < blend) pose = mix(from, f[0], (1 - Math.cos(Math.PI * a / blend)) / 2); else { const q = (a - blend) / 1000 * k.fps * pace() * (it.letter ? 1.5 : 1), i = Math.min(Math.floor(q), f.length - 1); pose = i + 1 < f.length ? mix(f[i], f[i + 1], q - i) : f[i]; if (q >= f.length - 1) { draw(); return done(); } } draw(); requestAnimationFrame(step); }; requestAnimationFrame(step); });
+    if (id !== run) return false; await on?.(it, 1);
+  } return id === run;
 }
-function tick(t) {
-  raf = 0; const dt = Math.min(.05, (t - last) / 1000) * rate; last = t; const sign = queue[at];
-  if (fade < 1) fade = Math.min(1, fade + dt / FADE); else frame += dt * FPS;
-  const n = index[sign][1], hold = sign.length === 1 ? 3 : 2;   // a short pause makes each sign readable
-  pose = mix(from, at_(sign, Math.min(n - 1, frame)), fade); draw();
-  if (frame > n - 1 + hold) { if (at + 1 >= queue.length) return stop(); from = pose; at++; frame = 0; fade = 0; mark(); }
-  raf = requestAnimationFrame(tick);
+// English to signs
+function show() {
+  const { out, why } = T.toASL($("txt").value), id = ++run; $("words").replaceChildren(); $("why").replaceChildren(); $("cap").textContent = "";
+  if (!out.length) { $("why").append(Object.assign(document.createElement("span"), { textContent: "Type a few words first." })); return; }
+  const list = []; for (const o of out) { const s = document.createElement("span"); s.textContent = o.spelled ? [...o.word].join("-") : o.word; $("words").append(s); o.signs.forEach((x, i) => list.push({ raw: data.signs[x], letter: o.spelled, el: s, cap: o.spelled ? o.word.slice(0, i + 1) : o.word })); }
+  for (const w of why) { const s = document.createElement("span"); s.textContent = w; $("why").append(s); }
+  last = show; play(list, (it, end) => { if (end) return; document.querySelectorAll("#words .on").forEach(e => e.classList.remove("on")); it.el.classList.add("on"); $("cap").textContent = it.cap; }, id).then(ok => { if (ok) document.querySelectorAll("#words .on").forEach(e => e.classList.remove("on")); });
 }
-function stop() { cancelAnimationFrame(raf); raf = 0; at = -1; mark(); $("play").textContent = "Play again"; }
-function play() {
-  if (!data || !queue.length) return; cancelAnimationFrame(raf); from = pose; at = 0; frame = 0; fade = from ? 0 : 1; mark(); $("play").textContent = "Stop"; last = performance.now(); raf = requestAnimationFrame(tick);
+$("f").onsubmit = e => { e.preventDefault(); show(); };
+for (const s of ["Where do you work?", "I want water", "Can you help me tomorrow?", "My name is Sam", "Thank you, friend"]) { const b = document.createElement("button"); b.textContent = s; b.onclick = () => { $("txt").value = s; show(); }; $("eg").append(b); }
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) { const m = $("mic"); m.hidden = false; m.onclick = () => { const r = new SR(); r.lang = "en-CA"; m.textContent = "Listening"; m.disabled = true; const done = () => { m.textContent = "Speak"; m.disabled = false; }; r.onresult = e => { $("txt").value = e.results[0][0].transcript.slice(0, 90); show(); }; r.onerror = () => { $("why").textContent = "I couldn't hear that. Check the microphone or type it."; done(); }; r.onend = done; try { r.start(); } catch { done(); } }; }
+
+// Reading signs: the same small network I trained, written out in plain JavaScript
+const W = {}; for (const k in data.model) { const [shape, s, b] = data.model[k]; W[k] = { shape, v: Float32Array.from(i16(b), n => n * s) }; }
+function conv(x, k, n) { const { shape: [o, i], v } = W[k + ".weight"], b = W[k + ".bias"].v, y = Array.from({ length: n }, () => new Float32Array(o)); for (let t = 0; t < n; t++) for (let a = 0; a < o; a++) { let s = b[a]; for (let q = 0; q < 3; q++) { const r = x[t + q - 1]; if (r) for (let j = 0; j < i; j++) s += v[(a * i + j) * 3 + q] * r[j]; } y[t][a] = Math.max(0, s); } return y; }
+function net(x) { const y = conv(conv(x, "c1", 16), "c2", 16), f = new Float32Array(128).fill(0); for (let a = 0; a < 64; a++) { let s = 0, m = -1e9; for (const r of y) { s += r[a]; m = Math.max(m, r[a]); } f[a] = s / 16; f[64 + a] = m; } const { shape: [o], v } = W["f.weight"], b = W["f.bias"].v, z = Array.from({ length: o }, (_, k) => { let s = b[k]; for (let j = 0; j < 128; j++) s += v[k * 128 + j] * f[j]; return s; }), m = Math.max(...z), e = z.map(q => Math.exp(q - m)), t = e.reduce((p, q) => p + q); return e.map(q => q / t); }
+const row = (p, flip) => { const r = new Float32Array(94), sx = flip ? -1 : 1; for (const s of [0, 1]) { const q = flip ? 1 - s : s, o = 6 + 42 * q, a = 47 * s; if (isNaN(p[o])) continue; let size = 1e-3; for (let i = 1; i < 21; i++) size = Math.max(size, Math.hypot(p[o + 2 * i] - p[o], p[o + 2 * i + 1] - p[o + 1])); r[a] = 1; r[a + 1] = sx * p[2 + 2 * q]; r[a + 2] = p[3 + 2 * q]; r[a + 3] = sx * (p[o] - p[0]); r[a + 4] = p[o + 1] - p[1]; for (let i = 0; i < 21; i++) { r[a + 5 + 2 * i] = sx * (p[o + 2 * i] - p[o]) / size; r[a + 6 + 2 * i] = (p[o + 2 * i + 1] - p[o + 1]) / size; } } return r; };
+function read(frames) { const n = frames.length, s = Array.from({ length: 16 }, (_, i) => frames[Math.round(i / 15 * (n - 1))]), a = net(s.map(p => row(p))), b = net(s.map(p => row(p, 1))); return a.map((v, i) => [data.labels[i], (v + b[i]) / 2]).sort((x, y) => y[1] - x[1]); }
+let heard = [], sentence = false;
+const speak = () => { $("said").textContent = T.toEnglish(heard) || "Nothing yet"; $("said").classList.toggle("soft", !heard.length); };
+function guess(r, sure) { $("guess").replaceChildren(...(r || [["", 0], ["", 0], ["", 0]]).slice(0, 3).map(([w, p]) => { const b = document.createElement("button"), i = document.createElement("i"), n = document.createElement("b"); i.style.setProperty("--p", Math.round(p * 100) + "%"); n.textContent = w ? Math.round(p * 100) + "%" : ""; b.append(nice(w) || "\u00a0", i, n); b.disabled = !w; if (w) b.title = "Use this one"; b.onclick = () => { if (sure) heard.pop(); sure = true; heard.push(w); speak(); }; return b; })); }
+const SAY = [["YOU", "WORK", "WHERE"], ["ME", "WANT", "WATER"], ["YOU", "DRINK", "WHAT"], ["MOTHER", "GIVE", "ME", "TIME"], ["NOW", "YOU", "PLAY"], ["NO", "WAIT"], ["THANK_YOU"]]; let turn = 0;
+async function watch() {
+  stop(); const id = ++run, want = SAY[turn++ % SAY.length]; last = watch; heard = []; speak(); guess(); $("cap").textContent = ""; $("state").textContent = "Playing recordings it has never seen. It only gets the moving points.";
+  const ok = await play(want.map(w => { const d = data.demo[w]; return { raw: d[Math.floor(Math.random() * d.length)] }; }), async (it, end) => { if (!end) return; const r = read(clip(it.raw).frames), sure = r[0][1] >= .45; guess(r, sure); if (sure) heard.push(r[0][0]); speak(); await wait(calm ? 100 : 700); }, id);
+  if (ok) $("state").textContent = "That's the whole sentence. Watch another, or try your own camera.";
 }
-const chips = (el, list, spelled) => el.replaceChildren(...list.map((t, i) => { const l = document.createElement("li"); l.textContent = label(t); if (spelled && spelled[i]) l.className = "sp"; return l; }));
-function translate(go) {
-  const r = ASL.toSigns($("say").value); queue = r.tokens; chips($("g1"), r.tokens, r.spelledAt);
-  $("why").replaceChildren(...(r.notes.length ? r.notes : ["Nothing. This one keeps its order."]).map(s => { const l = document.createElement("li"); l.textContent = s; return l; }));
-  stop(); $("play").disabled = !data || !queue.length; if (!queue.length) $("why").replaceChildren(); if (go) play();
+$("rec").onclick = watch; $("clear").onclick = () => { heard = []; speak(); guess(); };
+for (const w of data.labels) { const b = document.createElement("button"); b.textContent = nice(w); b.onclick = () => { const go = () => { const id = ++run; if (view) { view = null; small = true; } $("cap").textContent = nice(w); play(small ? [{ raw: data.signs[w] }, { raw: data.signs[w] }] : [{ raw: data.signs[w] }], null, id).then(async ok => { if (ok && small) { await wait(500); if (id === run) { small = false; view = eye; $("cap").textContent = ""; } } }); }; last = go; go(); }; $("know").append(b); }
+
+// Camera
+let stream = null, video = null, holo = null, eye = null, small = false, buf = [], gone = 0, live = null, t0 = 0;
+function stop() { stream?.getTracks().forEach(t => t.stop()); stream = null; view = eye = null; small = false; buf = []; live = null; $("cam").textContent = "Use my camera"; $("again").parentNode.hidden = false; }
+const script = src => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.crossOrigin = "anonymous"; s.onload = ok; s.onerror = no; document.head.append(s); });
+const CDN = window.HOLISTIC || "https://cdn.jsdelivr.net/npm/@mediapipe/holistic@0.5.1675471629/";
+function finish() { // Hands are down, so whatever came before was one sign
+  const f = buf.map(b => b.raw); buf = []; if (f.length < 5) return;
+  const med = a => a.sort((x, y) => x - y)[a.length >> 1], wide = Math.max(med(f.map(p => Math.abs(p.a[0] - p.b[0]))), 1e-3), tall = Math.max(med(f.map(p => (p.a[1] + p.b[1]) / 2 - p.head[1])), .3 * wide) / .72;
+  const frames = f.map(p => { const cx = (p.a[0] + p.b[0]) / 2, cy = (p.a[1] + p.b[1]) / 2, q = new Float32Array(90).fill(NaN), put = (i, v) => { q[2 * i] = (v[0] - cx) / wide; q[2 * i + 1] = (v[1] - cy) / tall; }; put(0, p.head); put(1, p.el); put(2, p.er); p.l?.forEach((v, i) => put(3 + i, v)); p.r?.forEach((v, i) => put(24 + i, v)); return q; });
+  const r = read(frames), sure = r[0][1] >= .45; guess(r, sure); if (sure) heard.push(r[0][0]); speak(); $("state").textContent = sure ? `Read ${nice(r[0][0])}. If that's wrong, pick another guess.` : "Not sure about that one. Pick a guess, or try again a little slower.";
 }
-function pick(go) { queue = [...picked]; chips($("g2"), picked); $("eng").textContent = ASL.toEnglish(picked); $("undo").disabled = $("clear").disabled = !picked.length; stop(); $("play").disabled = !data || !picked.length; if (go && picked.length) { queue = [picked[picked.length - 1]]; play(); at = 0; document.querySelectorAll("#g2 li").forEach((l, i, a) => l.classList.toggle("on", i === a.length - 1)); } }
-function tab(m) { mode = m; $("t1").setAttribute("aria-pressed", m === 1); $("t2").setAttribute("aria-pressed", m === 2); $("p1").hidden = m !== 1; $("p2").hidden = m !== 2; if (m === 1) translate(false); else { if (example) picked = ["YOU", "GO", "WHERE"]; pick(false); } }
-$("t1").onclick = () => tab(1); $("t2").onclick = () => tab(2);
-$("say").oninput = () => { clearTimeout(typing); translate(false); typing = setTimeout(() => play(), 900); };
-$("say").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); clearTimeout(typing); play(); } };
-document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { clearTimeout(typing); $("say").value = b.dataset.s; translate(true); });
-$("play").onclick = () => { clearTimeout(typing); if (raf) return stop(); if (mode === 2) queue = [...picked]; play(); };
-$("slow").onclick = () => { rate = rate === 1 ? .45 : 1; $("slow").setAttribute("aria-pressed", rate < 1); };
-$("undo").onclick = () => { example = false; picked.pop(); pick(false); }; $("clear").onclick = () => { example = false; picked = []; pick(false); };
-["ME", "YOU", "WE", "THEY", "MOTHER", "BROTHER", "FRIEND", "GO", "WANT", "NEED", "EAT", "DRINK", "HELP", "WORK", "PLAY", "UNDERSTAND", "THANK_YOU", "HOME", "SCHOOL", "WATER", "GOOD", "TOMORROW", "NOW", "WHERE", "WHAT", "WHEN", "WHY"].forEach(t => { const b = document.createElement("button"); b.textContent = label(t); b.onclick = () => { if (example) picked = []; example = false; if (picked.length < 8) { picked.push(t); pick(true); } }; $("tray").append(b); });
-const fit = () => { const r = cv.getBoundingClientRect(); W = r.width; H = r.height; const d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * d); cv.height = Math.round(H * d); draw(); };
-new ResizeObserver(fit).observe(cv.parentElement); matchMedia("(prefers-color-scheme:dark)").addEventListener("change", () => { colours(); draw(); });
-colours(); translate(false);
-Promise.all([fetch("signs.json").then(r => r.json()), fetch("signs.bin").then(r => r.arrayBuffer())]).then(([i, b]) => {
-  index = i; data = new Int16Array(b); pose = at_(queue[0] || "HELLO", 0); draw(); $("play").textContent = "Play"; $("play").disabled = !queue.length; if (!calm.matches) play();
-}).catch(() => { $("play").textContent = "Signs didn't load"; $("state").textContent = "The sign clips couldn't load. Check your connection and refresh."; });
+function result(r) {
+  if (!stream) return; const P = r.poseLandmarks, xy = v => [v.x, v.y]; live = r;
+  if (!P) { $("state").textContent = "I can't see you yet. Sit back so your head and shoulders are in the picture."; return draw(); }
+  const f = { head: xy(P[0]), a: xy(P[11]), b: xy(P[12]), el: xy(P[13]), er: xy(P[14]), l: r.leftHandLandmarks?.map(xy), r: r.rightHandLandmarks?.map(xy) };
+  const low = (f.a[1] + f.b[1]) / 2 + 2.6 * Math.abs((f.a[1] + f.b[1]) / 2 - f.head[1]), up = h => h && h[0][1] < low; if (!up(f.l)) f.l = null; if (!up(f.r)) f.r = null;
+  const now = performance.now();
+  if (f.l || f.r) { if (!buf.length) { t0 = now; $("state").textContent = "Watching. Lower your hands when you're done."; } buf.push({ raw: f }); gone = 0; if (now - t0 > 4500) finish(); }
+  else if (buf.length) { gone ||= now; if (now - gone > 350) finish(); }
+  else if (/can't see|Starting/.test($("state").textContent)) $("state").textContent = "Ready. Make one sign from the list below, then lower your hands.";
+  if (view) draw();
+}
+const eyeDraw = (w, h, d) => { if (!video?.videoWidth) return; const s = Math.max(w / video.videoWidth, h / video.videoHeight) * d, vw = video.videoWidth * s, vh = video.videoHeight * s, ox = (w * d - vw) / 2, oy = (h * d - vh) / 2; g.save(); g.translate(w * d, 0); g.scale(-1, 1); g.drawImage(video, ox, oy, vw, vh); g.fillStyle = "rgba(13,18,15,.35)"; g.fillRect(0, 0, w * d, h * d); g.lineCap = "round"; const pt = v => [ox + v.x * vw, oy + v.y * vh], ln = (a, col, wd) => { g.strokeStyle = col; g.lineWidth = wd * d; g.beginPath(); a.forEach(v => g.lineTo(...pt(v))); g.stroke(); }; const P = live?.poseLandmarks; if (P) ln([P[13], P[11], P[12], P[14]], "#a3aea6", 4); for (const H of [live?.leftHandLandmarks, live?.rightHandLandmarks]) if (H) for (const ch of CHAIN) ln([H[0], ...ch.map(i => H[i])], "#5fd296", 4); g.restore(); };
+$("cam").onclick = async () => {
+  if (stream) { stop(); ++run; $("state").textContent = "Camera off."; $("cap").textContent = ""; draw(); return; }
+  const id = ++run; heard = []; speak(); guess(); $("cap").textContent = ""; $("state").textContent = "Starting. The first time it loads about 30 MB, so give it a moment."; $("cam").disabled = true;
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: "user" } }); if (id !== run) { s.getTracks().forEach(t => t.stop()); return; } stream = s;
+    video = Object.assign(document.createElement("video"), { srcObject: stream, muted: true, playsInline: true }); await video.play();
+    view = eye = eyeDraw; $("cam").textContent = "Stop the camera"; $("cam").disabled = false; $("again").parentNode.hidden = true; draw();
+    if (!holo) { await script(CDN + "holistic.js"); holo = new Holistic({ locateFile: f => CDN + f }); holo.setOptions({ modelComplexity: 1, smoothLandmarks: true, minDetectionConfidence: .5, minTrackingConfidence: .5 }); holo.onResults(result); }
+    const mine = stream; let busy = Promise.resolve(); while (stream === mine) { if (!document.hidden && video.readyState >= 2) await holo.send({ image: video }); await wait(8); }
+  } catch (e) { const no = e?.name === "NotAllowedError"; stop(); draw(); $("state").textContent = no ? "The camera is blocked. Allow it in your browser, or watch a recording." : e?.name === "NotFoundError" ? "I can't find a camera on this device. You can still watch a recording." : "The camera reader didn't load. You can still watch a recording."; }
+  finally { $("cam").disabled = false; }
+};
+// Tabs
+function tab(k) { const a = k === "read"; $("p-read").hidden = !a; $("p-sign").hidden = a; for (const [q, on] of [["t-read", a], ["t-sign", !a]]) { $(q).setAttribute("aria-selected", on); $(q).tabIndex = on ? 0 : -1; } stop(); a ? watch() : show(); }
+$("t-read").onclick = () => tab("read"); $("t-sign").onclick = () => tab("sign");
+for (const q of ["t-read", "t-sign"]) $(q).onkeydown = e => { if (/Arrow(Left|Right)/.test(e.key)) { const o = q === "t-read" ? "sign" : "read"; tab(o); $("t-" + o).focus(); } };
+$("again").onclick = () => last === watch ? (turn--, watch()) : last?.(); $("slow").onclick = () => $("slow").setAttribute("aria-pressed", pace() > .5);
+addEventListener("resize", draw); addEventListener("pagehide", stop);
+guess(); speak(); pose = rest(clip(data.signs.HELLO).frames[0]); draw(); show();
+window.asl = { read, clip, data, net };
 })();
 </script>
