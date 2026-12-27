@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI accelerator | Nahian Sajid</title>
+<meta name="description" content="Draw a digit and watch a home-made AI chip race the processor it is plugged into.">
+<meta property="og:title" content="AI accelerator">
+<meta property="og:description" content="Draw a digit and watch a home-made AI chip race the processor it is plugged into.">
+<meta property="og:url" content="https://nahian-sajid.github.io/nahian-sajid/accelerator/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='4' width='20' height='24' rx='3' fill='%2317784a'/%3E%3Cpath d='M2 10h4M2 16h4M2 22h4M26 10h4M26 16h4M26 22h4' stroke='%2317784a' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../site/page.css">
+</head>
+<body>
+<header class="wrap top"><a href="https://github.com/nahian-sajid"><strong>Nahian Sajid</strong></a><a href="mailto:nahiantra@gmail.com">Email me</a></header>
+<style>
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+.pad2{padding:28px;display:grid;gap:18px;align-content:start}.pad2+.pad2{border-left:1px solid var(--line)}
+#draw{width:100%;max-width:420px;aspect-ratio:1;border-radius:14px;background:#111613;cursor:crosshair;touch-action:none;display:block}
+.race{display:grid;gap:14px}.race>div{border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:grid;grid-template-columns:64px 1fr;gap:6px 20px;align-items:center}
+.race b{font-size:60px;line-height:1;grid-row:1/4;text-align:center}.race i{height:14px;border-radius:7px;background:var(--faint);overflow:hidden;display:block}.race i::before{content:"";display:block;height:100%;width:100%;background:var(--ink);transform-origin:left;transform:scaleX(var(--p,0))}.race .fast i::before{background:var(--accent)}
+.race span{font-weight:600}.race small{font-size:17px;color:var(--soft);font-variant-numeric:tabular-nums}
+.big{font-size:clamp(28px,3.4vw,44px);font-weight:600;letter-spacing:-.02em;line-height:1.1;min-height:1.1em}
+.inner{border-top:1px solid var(--line);padding:28px;display:grid;gap:20px}
+.inhead{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:center}
+.look{display:grid;grid-template-columns:240px minmax(0,1fr);gap:32px;align-items:start}
+#scan{width:100%;aspect-ratio:1;image-rendering:pixelated;border-radius:10px;background:#111613;display:block}#sums{width:100%;height:280px;display:block}
+#tell{color:var(--soft);min-height:1.55em}
+@media(max-width:900px){.lab{grid-template-columns:minmax(0,1fr)}.pad2+.pad2{border-left:0;border-top:1px solid var(--line)}.pad2,.inner{padding:20px 18px}#draw{max-width:none}.look{grid-template-columns:minmax(0,1fr);gap:18px}#scan{max-width:200px}.race>div{padding:14px;grid-template-columns:46px 1fr;gap:6px 14px}.race b{font-size:46px}}
+</style>
+<main>
+<div class="wrap head"><h1>AI accelerator</h1><p class="lead">I built a small AI chip and plugged it into my own computer. Draw a digit. The processor reads it alone, then again with the accelerator doing the math.</p></div>
+<div class="wrap"><div class="stage">
+<div class="lab"><div class="pad2"><h3>Draw a digit</h3><canvas id="draw" width="448" height="448" role="img" aria-label="Drawing area. Use the sample button if you can't draw."></canvas><div class="row"><button id="clear">Clear</button><button id="sample">Give me one</button></div></div>
+<div class="pad2"><h3>The race, in slow motion</h3><div class="race" aria-live="polite"><div id="r0"><b>?</b><span>Processor alone</span><i></i><small></small></div><div id="r1" class="fast"><b>?</b><span>With the accelerator</span><i></i><small></small></div></div><p class="big" id="times"></p><p class="meta" id="note">Loading the computer.</p></div></div>
+<div class="inner"><div class="inhead"><h3>Inside the accelerator</h3><button id="replay">Replay</button></div>
+<div class="look"><canvas id="scan" width="28" height="28" role="img" aria-label="The picture being read, four pixels at a time"></canvas><canvas id="sums" role="img" aria-label="Sixteen sums growing at the same time"></canvas></div><p id="tell"></p></div>
+</div>
+<p class="meta" style="margin-top:14px">Nothing here is faked: the real chip design, compiled for your browser, is doing the work. The bars show its actual sums, cycle by cycle.</p></div>
+
+<section><div class="wrap two"><h2>Why it's fast</h2><div><dl class="facts">
+<div><dt>Sixteen at once</dt><dd>Each pixel goes to sixteen multipliers in the same cycle. The processor does one at a time</dd></div>
+<div><dt>It skips the blanks</dt><dd>Most of a picture is empty. Four pixels are checked at a time and the zeros are passed over</dd></div>
+<div><dt>It feeds itself</dt><dd>One layer's results land where the next layer reads them, so the processor doesn't carry them</dd></div>
+<div><dt>The processor rests</dt><dd>It starts the job, goes on with other programs, and is woken when the answer is ready</dd></div></dl></div></div></section>
+
+<section style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap two"><div><h2>All 2,000 test digits</h2><p class="soft" style="margin-top:16px;max-width:26em">Every one was run through the simulated hardware, and every number matched a separate model.</p></div><div><dl class="facts">
+<div><dt>Processor alone</dt><dd class="mono">55,447 cycles, 96.5% right</dd></div>
+<div><dt>With the accelerator</dt><dd class="mono">2,906 cycles, 96.2% right</dd></div>
+<div><dt>Faster, start to finish</dt><dd class="mono">18 times</dd></div>
+<div><dt>Faster, inside the unit only</dt><dd class="mono">81 times</dd></div></dl>
+<p class="soft" style="margin-top:20px">Most of the 2,906 cycles go to copying the picture over and starting the job. The next improvement is to let the unit fetch its own data.</p></div></div></section>
+
+<section><div class="wrap two"><h2>Built from two earlier projects</h2><div class="prose"><p>It plugs into the <a href="../computer/">computer I built from scratch</a>, and its multipliers come from my <a href="../multiplier/">approximate multiplier</a>. Leaving out seven columns makes the whole unit 31% smaller on an FPGA and costs 0.3 points of accuracy here.</p><p>It hasn't run on a real FPGA board yet. The sizes come from the design tools.</p><div class="links"><a class="btn go" href="https://github.com/nahian-sajid/riscv-computer/blob/main/rtl/npu.sv">See the code</a></div></div></div></section>
+</main>
+<script src="../computer/computer.js"></script>
+<script>
+(async () => {
+const $ = id => document.getElementById(id), num = n => Math.round(n).toLocaleString("en-CA"), calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const [M, image, examples] = await Promise.all([Computer(), fetch("digits.bin").then(r => r.arrayBuffer()), fetch("examples.json").then(r => r.json())]);
+M.HEAPU8.set(new Uint8Array(image), M._pc_image()); M._pc_start();
+const lines = (() => { let part = ""; return () => { const out = []; let c; while ((c = M._pc_read()) >= 0) if (c === 10) { out.push(part); part = ""; } else part += String.fromCharCode(c); return out; }; })();
+for (let i = 0; i < 40 && !lines().includes("Ready"); i++) M._pc_run(20000);
+/// Sends the picture to the computer and steps it, keeping what the unit does on every cycle.
+function solve(pixels) {
+  M._pc_type(80); for (const p of pixels) M._pc_type(p); const trace = [];
+  for (let n = 0; n < 600000;) { const at = M._pc_unit() >> 2; if (M.HEAPU32[at]) { { const s = Int32Array.from(M.HEAPU32.subarray(at, at + 19)), last = trace[trace.length - 1]; if (last && (s[0] === 1 || s[0] === 3 && last[0] === 1)) { const [, group, word] = s; s.set(last); s[0] = 1; s[1] = group; s[2] = word; } trace.push(s); }   // while sums move out, keep showing them finished
+      M._pc_run(1); n++; } else { const step = trace.length ? 8 : 4; M._pc_run(step); n += step; if (n % 512 < step) { const l = lines().find(t => t[0] === "D"); if (l) return { v: l.split(" ").slice(1).map(Number), trace }; } } }
+  return null; }
+// Drawing
+const c = $("draw"), g = c.getContext("2d", { willReadFrequently: true }); let down = null, seen = 0, timer = 0, now = null, run = 0;
+function wipe() { g.fillStyle = "#111613"; g.fillRect(0, 0, 448, 448); }
+function ink() { const p = g.getImageData(0, 0, 448, 448).data; let x0 = 448, x1 = 0, y0 = 448, y1 = 0; for (let y = 0; y < 448; y += 2) for (let x = 0; x < 448; x += 2) if (p[(y * 448 + x) * 4] > 90) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 - x0 < 12 && y1 - y0 < 12) return null; const s = 20 / Math.max(x1 - x0, y1 - y0, 60), t = document.createElement("canvas"); t.width = t.height = 28; const q = t.getContext("2d", { willReadFrequently: true }), put = (dx, dy) => { q.fillStyle = "#000"; q.fillRect(0, 0, 28, 28); q.imageSmoothingQuality = "high"; q.drawImage(c, x0 - 8, y0 - 8, x1 - x0 + 16, y1 - y0 + 16, 14 - (x1 - x0 + 16) * s / 2 + dx, 14 - (y1 - y0 + 16) * s / 2 + dy, (x1 - x0 + 16) * s, (y1 - y0 + 16) * s); const d = q.getImageData(0, 0, 28, 28).data; return Array.from({ length: 784 }, (_, i) => Math.max(0, Math.min(127, Math.round((d[i * 4] - 24) / 205 * 127)))); };
+  let m = 0, mx = 0, my = 0; put(0, 0).forEach((k, i) => { m += k; mx += k * (i % 28); my += k * Math.floor(i / 28); }); return m ? put(13.5 - mx / m, 13.5 - my / m) : null; }
+const at = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 448, (e.clientY - r.top) / r.height * 448]; };
+const line = p => { g.strokeStyle = "#e8ede6"; g.lineWidth = 34; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(...down); g.lineTo(p[0] + .01, p[1]); g.stroke(); };
+c.onpointerdown = e => { clearTimeout(timer); if (seen) { wipe(); seen = 0; } c.setPointerCapture(e.pointerId); down = at(e); line(down); };
+c.onpointermove = e => { if (down) { const p = at(e); line(p); down = p; } };
+c.onpointerup = c.onpointercancel = () => { down = null; timer = setTimeout(() => { const p = ink(); if (p) go(p); }, 450); };
+let ex = 3; function sample() { clearTimeout(timer); const p = Uint8Array.from(atob(examples[ex = (ex * 3 + 1) % 10]), k => k.charCodeAt(0)), t = document.createElement("canvas"); t.width = t.height = 28; const q = t.getContext("2d"), im = q.createImageData(28, 28); p.forEach((v, i) => { const k = v / 127; im.data.set([17 + 215 * k, 22 + 215 * k, 19 + 211 * k, 255], i * 4); }); q.putImageData(im, 0, 0); g.drawImage(t, 0, 0, 448, 448); seen = 1; go(Array.from(p)); }
+// Showing it
+function go(pixels) { const r = solve(pixels); if (!r) return; now = { pixels, trace: r.trace, hand: r.v[0], handC: r.v[1], unit: r.v[2], unitC: r.v[3] }; play(); }
+const row = (k, digit, p, cycles, done) => { const d = $(k); d.children[0].textContent = done ? digit : "?"; d.children[2].style.setProperty("--p", p); d.children[3].textContent = `${num(cycles * p)} cycles`; };
+function play() { const id = ++run, { hand, handC, unit, unitC, trace } = now, slow = calm ? 1 : 2600, t0 = performance.now(), whole = calm ? 1 : 7000; $("times").textContent = ""; $("note").textContent = "Both are the same computer, reading the same picture.";
+  (function step(t) { if (id !== run) return; const a = Math.max(0, t - t0), k = Math.min(1, a / slow), f = Math.min(1, a / (slow * unitC / handC)); row("r0", hand, k, handC, k === 1); row("r1", unit, f, unitC, f === 1);
+    if (k === 1 && !$("times").textContent) { $("times").textContent = `${Math.round(handC / unitC)} times faster`; if (hand !== unit) $("note").textContent = "They disagree on this one. The accelerator's multipliers are approximate, so that happens now and then."; }
+    const b = Math.min(1, a / whole); inside(trace[Math.min(trace.length - 1, Math.floor(b * trace.length))], Math.min(trace.length, Math.floor(b * trace.length) + 1), trace.length); if (b < 1 || k < 1) requestAnimationFrame(step); })(t0); }
+const sc = $("scan").getContext("2d"), sm = $("sums"), h = sm.getContext("2d"); let peak = 1;
+function inside(s, cycle, total) { const [state, group, word] = s, second = first(cycle), im = sc.createImageData(28, 28);
+  now.pixels.forEach((v, i) => { const read = second || Math.floor(i / 4) < word, here = !second && state === 2 && Math.floor(i / 4) === word; const k = v / 127; im.data.set(here ? [226, 171, 76, 255] : read && v ? [30 + 65 * k, 60 + 150 * k, 45 + 105 * k, 255] : v ? [40 + 190 * k, 44 + 190 * k, 42 + 186 * k, 255] : read ? [26, 36, 30, 255] : [17, 22, 19, 255], i * 4); }); sc.putImageData(im, 0, 0);
+  const w = sm.clientWidth, H = sm.clientHeight, d = Math.min(devicePixelRatio || 1, 2); if (sm.width !== Math.round(w * d) || sm.height !== Math.round(H * d)) { sm.width = Math.round(w * d); sm.height = Math.round(H * d); } h.setTransform(d, 0, 0, d, 0, 0); h.clearRect(0, 0, w, H); const css = getComputedStyle(sm), ink = css.getPropertyValue("color"), n = second ? 10 : 16, bw = w / n, v = Array.from(s.slice(3, 3 + n)); peak = Math.max(1, ...v.map(Math.abs)); const mid = H / 2 - 8, best = v.indexOf(Math.max(...v)), end = cycle === total;
+  h.fillStyle = ink; h.globalAlpha = .25; h.fillRect(0, mid, w, 1); h.globalAlpha = 1; h.font = "500 16px Plex,sans-serif"; h.textAlign = "center"; v.forEach((q, i) => { const len = Math.abs(q) / peak * (mid - 10); h.fillStyle = end && second && i === best ? green : q >= 0 ? green : ink; h.globalAlpha = end && second && i !== best ? .3 : q >= 0 ? 1 : .35; h.fillRect(i * bw + bw * .16, q >= 0 ? mid - len : mid, bw * .68, len); h.globalAlpha = .7; h.fillStyle = ink; if (second) h.fillText(i, i * bw + bw / 2, H - 2); }); h.globalAlpha = 1;
+  $("tell").textContent = end ? `Done in ${num(total)} cycles. The highest of the ten is the answer.` : second ? "Second layer: ten sums, one for each digit." : `First layer, sums ${16 * Math.min(group, 1) + 1} to ${16 * Math.min(group, 1) + 16} of 32. Cycle ${num(cycle)} of ${num(total)}.`; }
+const first = cycle => { if (!now.edge) { let i = 1; while (i < now.trace.length && !(now.trace[i][1] === 0 && now.trace[i - 1][1] > 1)) i++; now.edge = i; } return cycle > now.edge; };
+const probe = document.createElement("i"); probe.style.color = "var(--accent)"; document.body.append(probe); let green = getComputedStyle(probe).color; matchMedia("(prefers-color-scheme:dark)").onchange = () => setTimeout(() => { green = getComputedStyle(probe).color; });
+$("clear").onclick = () => { clearTimeout(timer); wipe(); seen = 0; }; $("sample").onclick = sample; $("replay").onclick = () => now && play();
+wipe(); sample(); window.acc = { solve, examples };
+})();
+</script>
+
+<footer class="next"><div class="wrap"><p class="soft">Next project</p><a href="../asl/">Two-way ASL translator</a></div></footer>
+</body>
+</html>

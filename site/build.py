@@ -3,6 +3,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 PAGES = [
     ("computer", "A computer from scratch", "A RISC-V processor and an operating system, both written from scratch and running in your browser."),
+    ("accelerator", "AI accelerator", "Draw a digit and watch a home-made AI chip race the processor it is plugged into."),
     ("asl", "Two-way ASL translator", "Type a sentence and watch it signed, or sign to your camera and read it in English."),
     ("rover", "Robot navigation", "A robot maps a building it has never seen and finds its way around. Send it somewhere, or drop a box in front of it."),
     ("multiplier", "Approximate multiplier", "Draw a digit, take half the multiplier away and see if a neural network can still read it."),

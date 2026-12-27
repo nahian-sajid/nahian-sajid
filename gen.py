@@ -533,6 +533,28 @@ def card_computer(t):
     return svg(W, H, t, "A computer from scratch. A RISC-V processor and an operating system, running in your browser.", "".join(css), "\n".join(o))
 
 
+def card_npu(t):
+    """Wide card. The picture is read four pixels at a time while sixteen sums grow together."""
+    W, H = 1200, 400
+    seven = [(r, c) for r in (2, 3) for c in range(3, 11)] + [(4 + i, 10 - i // 2) for i in range(9)] + [(4 + i, 9 - i // 2) for i in range(9)]
+    o = [rect(7, 7, W - 14, H - 14, 18, t["bg"], t["line"], 'stroke-width="2"'),
+         '<clipPath id="k"><path d="M8 212V25A17 17 0 0 1 25 8H1175A17 17 0 0 1 1192 25V212Z"/></clipPath>',
+         f'<g clip-path="url(#k)">{rect(8, 8, 1184, 204, 0, t["panel"])}', rect(34, 26, 168, 168, 8, t["faint"])]
+    o += [rect(34 + c * 12, 26 + r * 12, 11, 11, 1.5, t["ink"]) for r, c in sorted(set(seven))]
+    o.append(rect(34, 26, 48, 12, 2, t["amber"], extra='class="scan"'))
+    css = [".scan{animation:scan 7s steps(1) infinite}@keyframes scan{" + "".join(f"{i * 80 / 42:.2f}%{{transform:translate({i % 3 * 60}px,{i // 3 * 12}px)}}" for i in range(42)) + "80%,100%{transform:translate(120px,156px)}}",
+           ".sum{transform-box:fill-box;transform-origin:bottom;animation:sum 7s cubic-bezier(.3,.6,.4,1) infinite}@keyframes sum{0%,8%{transform:scaleY(.04)}80%,96%{transform:scaleY(1)}100%{transform:scaleY(.04)}}"]
+    for i in range(16):
+        h = 26 + (i * 53 % 17) / 16 * 132
+        o.append(rect(244 + i * 36, 194 - h, 25, h, 3, t["accent"], extra=f'class="sum" style="animation-delay:{(i * 7 % 5) * .05:.2f}s"'))
+    o += [text(880, 116, "18x", 84, "b", extra='letter-spacing="-3"'), text(882, 154, "faster than my processor alone", 21, "s"), "</g>",
+          path("M8 212H1192", t["line"], 2), text(34, 264, "AI accelerator", 32, "b", extra='letter-spacing="-.3"'),
+          text(34, 304, "A small AI chip that plugs into the computer above and reads handwritten digits. Sixteen multipliers work at", 21, "s"),
+          text(34, 334, "once and skip every zero. Draw a digit and watch it race the processor.", 21, "s"),
+          text(34, 372, "SystemVerilog \u00b7 C \u00b7 PyTorch \u00b7 Verilator", 19, "m g")]
+    return svg(W, H, t, "AI accelerator. A small AI chip that reads handwritten digits 18 times faster than the processor it plugs into.", "".join(css), "\n".join(o))
+
+
 # ---------------------------------------------------------------- stack
 
 LAYERS = [
@@ -648,7 +670,7 @@ def main():
         pages |= {"hero": hero, "button": button, "stack": stack, "card-hiantra": card_hiantra, "card-asl": card_asl,
                   "card-carcare": card_carcare, "card-ckd": card_ckd, "card-vug": card_vug, "card-iot": card_iot,
                   "card-app": card_app, "card-verify": card_verify,
-                  "card-bottling": card_bottling, "card-pump": card_pump, "card-rover": card_rover, "card-mult": card_mult, "card-computer": card_computer}
+                  "card-bottling": card_bottling, "card-pump": card_pump, "card-rover": card_rover, "card-mult": card_mult, "card-computer": card_computer, "card-npu": card_npu}
     for theme, t in THEMES.items():
         for name, draw in pages.items():
             out = ROOT / "assets" / theme / f"{name}.svg"
