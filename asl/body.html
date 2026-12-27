@@ -1,0 +1,136 @@
+<style>
+.tr{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(340px,1fr)}
+.fig{position:relative;background:var(--faint);min-height:560px}.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.now{position:absolute;left:24px;top:20px;font-size:clamp(24px,2.6vw,36px);font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.ctl{position:absolute;left:20px;right:20px;bottom:20px;justify-content:space-between}
+.io{border-left:1px solid var(--line);display:grid;gap:26px;align-content:start}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tabs button{padding-inline:8px}
+.io label,.lbl{display:block;font-weight:600;margin-bottom:10px}
+#say{font:inherit;font-size:22px;line-height:1.35;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;width:100%;height:88px;resize:none}
+.try button,.tray button{font-weight:500;font-size:16px;padding:6px 14px}
+.gloss{display:flex;flex-wrap:wrap;gap:6px 8px;min-height:84px;align-content:start;margin:0;padding:0;list-style:none}
+.gloss li{font:500 17px/1 PlexMono,Consolas,monospace;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+.gloss li.on{background:var(--accent);border-color:var(--accent);color:var(--on)}.gloss li.sp{padding-inline:8px;border-style:dashed}
+#why{margin:0;padding:0;list-style:none;display:grid;gap:6px;min-height:104px;align-content:start;font-size:17px;color:var(--soft)}
+.tray{max-height:236px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px}
+#eng{font-size:26px;line-height:1.25;font-weight:600;min-height:66px}
+[hidden]{display:none!important}
+.shot{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:14px}
+@media(max-width:980px){.tr{grid-template-columns:minmax(0,1fr)}.fig{min-height:0;height:min(112vw,520px)}.io{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:480px){.now{left:16px;top:14px}.ctl{left:12px;right:12px;bottom:12px}}
+</style>
+<main>
+<div class="wrap head"><h1>Two-way ASL translator</h1><p class="lead">A small device that helps someone who signs and someone who speaks understand each other, with no internet. Type a sentence and watch it signed.</p></div>
+<div class="wrap"><div class="stage tr">
+<div class="fig"><canvas id="c" role="img" aria-label="A figure signing the sentence"></canvas><div class="now" id="now" aria-hidden="true"></div>
+<div class="row ctl"><button id="play" disabled>Loading signs</button><button id="slow" aria-pressed="false">Slow</button></div></div>
+<div class="io pad">
+<div class="tabs"><button id="t1" aria-pressed="true">English to signs</button><button id="t2" aria-pressed="false">Signs to English</button></div>
+<div id="p1" style="display:grid;gap:26px">
+<div><label for="say">Your sentence</label><textarea id="say" maxlength="90" spellcheck="false">Where are you going tomorrow?</textarea>
+<div class="row try" style="margin-top:12px"><button data-s="I don't understand">I don't understand</button><button data-s="My brother wants water">My brother wants water</button><button data-s="Thank you Sam">Thank you Sam</button></div></div>
+<div><span class="lbl">What gets signed</span><ol class="gloss" id="g1" aria-live="polite"></ol></div>
+<div><span class="lbl">What changed</span><ul id="why"></ul></div></div>
+<div id="p2" style="display:grid;gap:26px" hidden>
+<div><span class="lbl">Tap signs in the order they're made</span><div class="row tray" id="tray"></div></div>
+<div><span class="lbl">Signs so far</span><ol class="gloss" id="g2"></ol><div class="row try" style="margin-top:12px"><button id="undo">Remove last</button><button id="clear">Clear</button></div></div>
+<div><span class="lbl">In English</span><div id="eng" role="status"></div></div></div>
+</div></div>
+<p class="meta" id="state" role="status" style="margin-top:14px">The figure is moved by the project's own recorded sign clips. Nothing you type leaves this page.</p></div>
+
+<section><div class="wrap"><h2>Two ways through one device</h2><div class="steps">
+<div><h3>Hear</h3><p class="soft">Vosk turns speech into text on the Pi itself.</p></div>
+<div><h3>Reorder</h3><p class="soft">ASL is its own language, so words can't be swapped one for one. Rules move the time first and the question last.</p></div>
+<div><h3>Sign</h3><p class="soft">Each word plays a recorded clip of 49 body and hand points. A word with no clip is spelled by hand.</p></div>
+<div><h3>Read signs back</h3><p class="soft">MediaPipe finds the hands in the camera, a classifier picks the sign, and the words are put back in English order.</p></div>
+</div></div></section>
+
+<section style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap two"><div class="prose"><h2>It fits in your hands</h2>
+<p>A Raspberry Pi 5, a touch screen, two microphones, a camera and four battery cells in a printed case.</p>
+<p>It answers in 1 to 3 seconds and runs for more than 2 hours on a charge. Everything stays on the device, so it works in a basement or on a bus.</p></div>
+<img class="shot" src="device.webp" width="960" height="1280" loading="lazy" alt="The finished translator, held in one hand"></div></section>
+
+<section><div class="wrap two"><div><h2>What we built</h2><div class="links" style="margin-top:28px"><a class="btn go" href="https://github.com/nahian-sajid/Two-Way-ASL-Translator">See the code</a></div></div><div>
+<dl class="facts"><div><dt>Project</dt><dd>University capstone, built as a team</dd></div><div><dt>When</dt><dd>September 2025 to March 2026</dd></div><div><dt>Speech</dt><dd>Vosk, offline</dd></div><div><dt>Hands</dt><dd>MediaPipe, 21 points on each</dd></div><div><dt>App</dt><dd>Python and PySide6 on a Raspberry Pi 5</dd></div></dl>
+<p class="meta" style="margin-top:20px">This page runs a JavaScript copy of the project's grammar rules with its real clips. The device picks signs from the camera; here you tap them. It knows a limited set of words, doesn't show facial expressions, and is no replacement for an interpreter.</p></div></div></section>
+</main>
+<script src="grammar.js"></script>
+<script>
+(() => {
+const $ = id => document.getElementById(id), cv = $("c"), g = cv.getContext("2d"), calm = matchMedia("(prefers-reduced-motion:reduce)");
+let index, data, queue = [], at = -1, frame = 0, last = 0, raf = 0, rate = 1, pose = null, from = null, fade = 1, mode = 1, picked = [], example = true, typing, W = 0, H = 0, ink = {};
+const FPS = 12, FADE = .22, N = 49, label = t => t.replace("_", " ");
+const HAND = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14, 15, 16], [0, 17, 18, 19, 20], [13, 17]];
+
+function colours() { const s = getComputedStyle(document.documentElement), i = document.createElement("i"); document.body.append(i); for (const k of ["ink", "accent", "panel", "line", "soft"]) { i.style.color = `var(--${k})`; ink[k] = getComputedStyle(i).color; } i.remove(); }
+function at_(sign, f) {   // the 49 points of one sign at a fractional frame
+  const [o, n] = index[sign], a = Math.min(n - 1, Math.floor(f)), b = Math.min(n - 1, a + 1), t = Math.min(1, f - a), out = new Float32Array(N * 2);
+  for (let i = 0; i < N * 2; i++) { const x = data[(o + a) * N * 2 + i], y = data[(o + b) * N * 2 + i]; out[i] = x === -32768 ? NaN : (x + (y - x) * t) / 4000; }
+  return out;
+}
+function mix(a, b, t) { if (!a || t >= 1) return b; const e = t * t * (3 - 2 * t), o = new Float32Array(N * 2); for (let i = 0; i < o.length; i++) o[i] = Number.isNaN(b[i]) ? NaN : Number.isNaN(a[i]) ? b[i] : a[i] + (b[i] - a[i]) * e; return o; }
+function draw() {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); if (!pose) return;
+  const k = cv.width / W; g.setTransform(k, 0, 0, k, 0, 0);
+  const u = Math.min(W * .3, H * .255), X = i => W / 2 + pose[i * 2] * u, Y = i => H * .56 + pose[i * 2 + 1] * u, has = i => !Number.isNaN(pose[i * 2]);
+  g.lineCap = g.lineJoin = "round";
+  const line = (ids, w, c) => { g.beginPath(); ids.forEach((i, n) => n ? g.lineTo(X(i), Y(i)) : g.moveTo(X(i), Y(i))); g.lineWidth = w; g.strokeStyle = c; g.stroke(); };
+  // body
+  g.fillStyle = ink.panel; g.strokeStyle = ink.ink; g.lineWidth = u * .035;
+  const mx = (X(1) + X(2)) / 2, my = (Y(1) + Y(2)) / 2, sw = Math.abs(X(1) - X(2)) / 2;
+  const ny = Math.min(my - u * .1, Y(0) + u * .2), nx = X(0) * .6 + mx * .4;
+  g.beginPath(); g.moveTo(nx - u * .13, ny); g.quadraticCurveTo(mx - u * .13, my - u * .06, mx - sw, my + u * .02); g.quadraticCurveTo(mx - sw - u * .12, my + u * .06, mx - sw - u * .1, my + u * .3); g.lineTo(mx - sw * .82, H + 20); g.lineTo(mx + sw * .82, H + 20); g.lineTo(mx + sw + u * .1, my + u * .3); g.quadraticCurveTo(mx + sw + u * .12, my + u * .06, mx + sw, my + u * .02); g.quadraticCurveTo(mx + u * .13, my - u * .06, nx + u * .13, ny); g.fill(); g.stroke();
+  g.beginPath(); g.ellipse(X(0), Y(0), u * .27, u * .36, 0, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = ink.ink; for (const s of [-1, 1]) { g.beginPath(); g.arc(X(0) + s * u * .1, Y(0) - u * .05, u * .024, 0, 7); g.fill(); }
+  g.beginPath(); g.arc(X(0), Y(0) + u * .07, u * .09, .5, 2.64); g.lineWidth = u * .025; g.stroke();
+  // arms, then hands on top
+  for (const [s, e, w, h] of [[1, 3, 5, 28], [2, 4, 6, 7]]) {
+    if (!has(e) || !has(w)) continue; const end = has(h) ? h : w;
+    line([s, e, end], u * .2, ink.ink); line([s, e, end], u * .135, ink.panel);
+  }
+  for (const h of [28, 7]) {
+    if (!has(h)) continue;
+    g.beginPath(); [0, 1, 5, 9, 13, 17].forEach((j, n) => n ? g.lineTo(X(h + j), Y(h + j)) : g.moveTo(X(h + j), Y(h + j))); g.closePath(); g.fillStyle = g.strokeStyle = ink.accent; g.lineWidth = u * .05; g.fill(); g.stroke();
+    for (const c of HAND) { line(c.map(j => h + j), u * .078, ink.panel); line(c.map(j => h + j), u * .052, ink.accent); }
+  }
+}
+function mark() {
+  document.querySelectorAll("#g" + mode + " li").forEach((l, i) => l.classList.toggle("on", i === at));
+  $("now").textContent = at < 0 || !queue[at] ? "" : label(queue[at]);
+}
+function tick(t) {
+  raf = 0; const dt = Math.min(.05, (t - last) / 1000) * rate; last = t; const sign = queue[at];
+  if (fade < 1) fade = Math.min(1, fade + dt / FADE); else frame += dt * FPS;
+  const n = index[sign][1], hold = sign.length === 1 ? 3 : 2;   // a short pause makes each sign readable
+  pose = mix(from, at_(sign, Math.min(n - 1, frame)), fade); draw();
+  if (frame > n - 1 + hold) { if (at + 1 >= queue.length) return stop(); from = pose; at++; frame = 0; fade = 0; mark(); }
+  raf = requestAnimationFrame(tick);
+}
+function stop() { cancelAnimationFrame(raf); raf = 0; at = -1; mark(); $("play").textContent = "Play again"; }
+function play() {
+  if (!data || !queue.length) return; cancelAnimationFrame(raf); from = pose; at = 0; frame = 0; fade = from ? 0 : 1; mark(); $("play").textContent = "Stop"; last = performance.now(); raf = requestAnimationFrame(tick);
+}
+const chips = (el, list, spelled) => el.replaceChildren(...list.map((t, i) => { const l = document.createElement("li"); l.textContent = label(t); if (spelled && spelled[i]) l.className = "sp"; return l; }));
+function translate(go) {
+  const r = ASL.toSigns($("say").value); queue = r.tokens; chips($("g1"), r.tokens, r.spelledAt);
+  $("why").replaceChildren(...(r.notes.length ? r.notes : ["Nothing. This one keeps its order."]).map(s => { const l = document.createElement("li"); l.textContent = s; return l; }));
+  stop(); $("play").disabled = !data || !queue.length; if (!queue.length) $("why").replaceChildren(); if (go) play();
+}
+function pick(go) { queue = [...picked]; chips($("g2"), picked); $("eng").textContent = ASL.toEnglish(picked); $("undo").disabled = $("clear").disabled = !picked.length; stop(); $("play").disabled = !data || !picked.length; if (go && picked.length) { queue = [picked[picked.length - 1]]; play(); at = 0; document.querySelectorAll("#g2 li").forEach((l, i, a) => l.classList.toggle("on", i === a.length - 1)); } }
+function tab(m) { mode = m; $("t1").setAttribute("aria-pressed", m === 1); $("t2").setAttribute("aria-pressed", m === 2); $("p1").hidden = m !== 1; $("p2").hidden = m !== 2; if (m === 1) translate(false); else { if (example) picked = ["YOU", "GO", "WHERE"]; pick(false); } }
+$("t1").onclick = () => tab(1); $("t2").onclick = () => tab(2);
+$("say").oninput = () => { clearTimeout(typing); translate(false); typing = setTimeout(() => play(), 900); };
+$("say").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); clearTimeout(typing); play(); } };
+document.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { clearTimeout(typing); $("say").value = b.dataset.s; translate(true); });
+$("play").onclick = () => { clearTimeout(typing); if (raf) return stop(); if (mode === 2) queue = [...picked]; play(); };
+$("slow").onclick = () => { rate = rate === 1 ? .45 : 1; $("slow").setAttribute("aria-pressed", rate < 1); };
+$("undo").onclick = () => { example = false; picked.pop(); pick(false); }; $("clear").onclick = () => { example = false; picked = []; pick(false); };
+["ME", "YOU", "WE", "THEY", "MOTHER", "BROTHER", "FRIEND", "GO", "WANT", "NEED", "EAT", "DRINK", "HELP", "WORK", "PLAY", "UNDERSTAND", "THANK_YOU", "HOME", "SCHOOL", "WATER", "GOOD", "TOMORROW", "NOW", "WHERE", "WHAT", "WHEN", "WHY"].forEach(t => { const b = document.createElement("button"); b.textContent = label(t); b.onclick = () => { if (example) picked = []; example = false; if (picked.length < 8) { picked.push(t); pick(true); } }; $("tray").append(b); });
+const fit = () => { const r = cv.getBoundingClientRect(); W = r.width; H = r.height; const d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(W * d); cv.height = Math.round(H * d); draw(); };
+new ResizeObserver(fit).observe(cv.parentElement); matchMedia("(prefers-color-scheme:dark)").addEventListener("change", () => { colours(); draw(); });
+colours(); translate(false);
+Promise.all([fetch("signs.json").then(r => r.json()), fetch("signs.bin").then(r => r.arrayBuffer())]).then(([i, b]) => {
+  index = i; data = new Int16Array(b); pose = at_(queue[0] || "HELLO", 0); draw(); $("play").textContent = "Play"; $("play").disabled = !queue.length; if (!calm.matches) play();
+}).catch(() => { $("play").textContent = "Signs didn't load"; $("state").textContent = "The sign clips couldn't load. Check your connection and refresh."; });
+})();
+</script>

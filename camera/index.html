@@ -15,10 +15,10 @@
 <header class="wrap top"><a href="https://github.com/nahian-sajid"><strong>Nahian Sajid</strong></a><a href="mailto:nahiantra@gmail.com">Email me</a></header>
 <style>
 .cam{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr)}
-.view{position:relative;background:var(--faint);aspect-ratio:4/3;min-height:100%;width:100%}
-.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.controls label{white-space:nowrap}
-.feed{border-left:1px solid var(--line);display:grid;grid-template-rows:auto 1fr auto;min-height:0}
-#msgs{height:300px;overflow:hidden;font-size:15px;line-height:1.6;display:grid;align-content:start;gap:14px}
+.view{position:relative;background:var(--faint);aspect-ratio:4/3;width:100%;overflow:hidden}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;}.controls label{white-space:nowrap}
+.feed{border-left:1px solid var(--line);display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:0;min-height:100%;overflow:hidden}
+#msgs{height:100%;overflow:hidden;font-size:15px;line-height:1.6;display:grid;align-content:start;gap:14px}
 #msgs pre{margin:0;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}#msgs pre+pre{opacity:.55}#msgs pre+pre+pre{opacity:.3}
 #thrv{font-weight:500}.cmp{border-top:1px solid var(--line);display:grid;gap:12px}
 .cmp div{display:flex;justify-content:space-between;gap:16px}.cmp b{font-variant-numeric:tabular-nums}
@@ -29,13 +29,13 @@
 .pipe path{stroke:var(--line);stroke-width:3;fill:none}.pipe .p{stroke:var(--accent);stroke-width:5;stroke-linecap:round;stroke-dasharray:14 400;animation:p 2.6s linear infinite}
 @keyframes p{from{stroke-dashoffset:14}to{stroke-dashoffset:-170}}
 .pipe rect{fill:var(--panel);stroke:var(--ink);stroke-width:2.5}.pipe text{fill:var(--ink);font:600 21px Plex,sans-serif;text-anchor:middle}.pipe .s{fill:var(--soft);font-weight:500;font-size:18px}
-.flow{display:none}@media(max-width:700px){.pipe{display:none}.flow{display:grid;gap:12px;margin:28px 0 0;padding-left:1.3em}}@media(max-width:900px){.view{min-height:0}.cam{grid-template-columns:minmax(0,1fr)}.feed{border-left:0;border-top:1px solid var(--line)}#msgs{height:210px}}
+.flow{display:none}@media(max-width:700px){.pipe{display:none}.flow{display:grid;gap:12px;margin:28px 0 0;padding-left:1.3em}}@media(max-width:900px){.view{min-height:0}.cam{grid-template-columns:minmax(0,1fr)}.feed{height:auto;min-height:0;border-left:0;border-top:1px solid var(--line)}#msgs{height:210px}}
 </style>
 <main>
 <div class="wrap head"><h1>Camera that reports in</h1><p class="lead">Most smart cameras send you video. This one looks for itself and sends a short note about what it saw. Try it on a photo, or point your own camera at something.</p></div>
 <div class="wrap"><div class="stage">
 <div class="cam"><div class="view"><canvas id="v" width="640" height="480" role="img" aria-label="Picture with detected objects outlined"></canvas></div>
-<div class="feed"><div class="pad" style="padding-bottom:0"><h3>What gets sent</h3></div><div class="pad"><div id="msgs" class="mono" aria-live="off"></div></div>
+<div class="feed"><div class="pad" style="padding-bottom:0"><h3>What gets sent</h3></div><div class="pad" style="min-height:0"><div id="msgs" class="mono" aria-live="off"></div></div>
 <div class="cmp pad"><div><span class="soft">One raw video frame</span><b id="raw">0</b></div><div><span class="soft">This message</span><b id="msg">0</b></div><div><span class="soft">Smaller by</span><b id="ratio" style="color:var(--accent)">0</b></div></div></div></div>
 <div class="row pad controls"><div class="row"><button data-src="chelsea" aria-pressed="true">Cat</button><button data-src="coffee">Coffee</button><button id="live">Use my camera</button></div>
 <label>Sure enough <input type="range" id="thr" min="20" max="90" value="50" aria-label="Minimum confidence"><b class="mono" id="thrv">50%</b></label></div>
@@ -55,43 +55,84 @@
 <section><div class="wrap two"><h2>What I built</h2><div><dl class="facts"><div><dt>Hardware</dt><dd>Raspberry Pi 4 and a camera</dd></div><div><dt>Detection</dt><dd>YOLO, in real time on the Pi</dd></div><div><dt>Messages</dt><dd>MQTT over Wi-Fi to a host computer</dd></div><div><dt>Host</dt><dd>Shows the results live</dd></div><div><dt>When</dt><dd>January to March 2025, in Python</dd></div></dl>
 <p class="meta" style="margin-top:20px">The original ran YOLO on a Pi. This page runs a similar small detector, SSD MobileNet, in your browser. Photos from scikit-image.</p></div></div></section>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js" defer></script>
 <script type="module">
 const $ = id => document.getElementById(id), cv = $("v"), g = cv.getContext("2d");
-const col = v => { const d = document.createElement("i"); d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; };
-let model, src, found = [], stream, busy = false, lastSent = 0, prev = "";
-const say = t => $("state").textContent = t, f = n => n.toLocaleString("en-CA");
+const f = n => n.toLocaleString("en-CA"), say = t => { if ($("state").textContent !== t) $("state").textContent = t; };
 const feed = document.createElement("canvas"); feed.width = 640; feed.height = 480; const fg = feed.getContext("2d", { willReadFrequently: true });
+let ready = false, dead = false, src, stream, shot = 0, waiting = 0, asked = 0, tracks = [], lastKey = "", lastSent = 0, speed = 0, spoke = 0, raf = 0, ink = {};
+const LOADING = "Loading the detector. This takes a few seconds the first time.";
+function colours() { const i = document.createElement("i"); document.body.append(i); for (const k of ["accent", "amber", "on"]) { i.style.color = `var(--${k})`; ink[k] = getComputedStyle(i).color; } i.remove(); }
 const size = s => [s.videoWidth || s.naturalWidth, s.videoHeight || s.naturalHeight];
-function place(s) { const [w, h] = size(s), k = Math.max(640 / w, 480 / h); return [(640 - w * k) / 2, (480 - h * k) / 2, k]; }
+function put(ctx) { const [w, h] = size(src); if (!w) return false; const k = Math.max(640 / w, 480 / h); ctx.drawImage(src, (640 - w * k) / 2, (480 - h * k) / 2, w * k, h * k); return true; }
+const least = () => $("thr").value / 100;
+// A box appears at the chosen confidence and leaves a little below it, so it doesn't blink when the score wobbles.
+const visible = () => tracks.filter(t => t.on = t.score >= least() - (t.on ? .08 : 0));
 function paint() {
-  if (!src) return; const [x, y, k] = place(src), [w, h] = size(src); g.drawImage(src, x, y, w * k, h * k); g.lineWidth = 4; g.font = "600 20px Plex,sans-serif"; g.textBaseline = "middle";
-  found.filter(o => o.score >= $("thr").value / 100).forEach((o, i) => { const c = col(i % 2 ? "--amber" : "--accent"); let [bx, by] = o.bbox, r = Math.min(605, bx + o.bbox[2]), b = Math.min(462, by + o.bbox[3]); bx = Math.max(35, bx); by = Math.max(18, by); g.strokeStyle = c; g.strokeRect(bx, by, r - bx, b - by); const t = `${o.class} ${Math.round(o.score * 100)}%`, tw = g.measureText(t).width + 18; g.fillStyle = c; g.fillRect(bx - 2, by - 2, tw, 32); g.fillStyle = col("--on"); g.fillText(t, bx + 7, by + 15); });
+  if (!src || !put(g)) return; g.lineWidth = 4; g.font = "600 20px Plex,sans-serif"; g.textBaseline = "middle";
+  for (const t of visible()) {
+    const x = Math.max(3, t.box[0]), y = Math.max(3, t.box[1]), r = Math.min(637, t.box[0] + t.box[2]), b = Math.min(477, t.box[1] + t.box[3]), c = t.tone ? ink.amber : ink.accent;
+    g.strokeStyle = c; g.strokeRect(x, y, r - x, b - y);
+    const name = `${t.name} ${Math.round(t.shown * 100)}%`, w = g.measureText(name).width + 18, lx = Math.min(x - 2, 640 - w); g.fillStyle = c; g.fillRect(lx, y - 2, w, 32); g.fillStyle = ink.on; g.fillText(name, lx + 9, y + 15);
+  }
 }
-function send(force) {
-  const now = Date.now(); if (!force && now - lastSent < 700) return; lastSent = now; 
-  const list = found.filter(o => o.score >= $("thr").value / 100).map(o => ({ object: o.class, score: +o.score.toFixed(2), box: o.bbox.map(n => Math.round(n)) }));
-  const body = JSON.stringify({ time: new Date(now).toISOString().slice(11, 19), seen: list }), bytes = new TextEncoder().encode(body).length, raw = 640 * 480 * 3;
+const overlap = (a, b) => { const w = Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]), h = Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]), i = Math.max(0, w) * Math.max(0, h); return i / (a[2] * a[3] + b[2] * b[3] - i); };
+// Follow each object from one look to the next instead of drawing fresh boxes every time.
+function follow(found) {
+  const left = [...tracks];
+  for (const o of found) {
+    let best = -1, at = .25; left.forEach((t, i) => { const v = t.name === o.class ? overlap(t.goal, o.bbox) : 0; if (v > at) { at = v; best = i; } });
+    if (best < 0) tracks.push({ name: o.class, score: o.score, shown: o.score, box: [...o.bbox], goal: o.bbox, missed: 0, tone: tracks.length % 2 });
+    else { const t = left.splice(best, 1)[0]; t.score = stream ? t.score * .5 + o.score * .5 : o.score; t.goal = o.bbox; t.missed = 0; }
+  }
+  left.forEach(t => { t.missed++; t.score *= .8; }); tracks = tracks.filter(t => t.missed < 4);
+  if (!stream) tracks.forEach(t => { t.box = [...t.goal]; t.shown = t.score; });
+}
+function send() {
+  const list = visible().map(t => ({ object: t.name, score: +t.score.toFixed(2), box: t.goal.map(Math.round) })), key = shot + ":" + list.map(o => o.object).sort(), now = Date.now();
+  if (now - lastSent < (key === lastKey ? 3000 : 600) && stream) return; lastKey = key; lastSent = now;
+  const body = JSON.stringify({ time: new Date(now).toTimeString().slice(0, 8), seen: list }), bytes = new TextEncoder().encode(body).length, raw = 640 * 480 * 3;
   const p = document.createElement("pre"); p.textContent = "topic camera/seen\n" + body.replaceAll(",\"", ", \"").replaceAll("\":", "\": "); $("msgs").prepend(p); while ($("msgs").children.length > 3) $("msgs").lastChild.remove();
   $("raw").textContent = f(raw) + " bytes"; $("msg").textContent = f(bytes) + " bytes"; $("ratio").textContent = f(Math.round(raw / bytes)) + " times";
 }
-async function look(force) { if (!model || !src || busy) return; busy = true; const s = src, [x, y, k] = place(s), [w, h] = size(s); fg.drawImage(s, x, y, w * k, h * k); const t = performance.now(); try { const r = await model.detect(feed, 12, .2); if (s === src) { found = r; paint(); send(force); say(`Looked once in ${Math.round(performance.now() - t)} ms on this device.`); } } finally { busy = false; } }
-async function photo(n) { halt(); const im = new Image(); im.src = n + ".webp"; await im.decode(); src = im; found = []; paint(); if (model) { await look(true); } }
-function halt() { stream?.getTracks().forEach(t => t.stop()); stream = null; $("live").textContent = "Use my camera"; $("live").setAttribute("aria-pressed", false); }
-const press = b => document.querySelectorAll("[data-src]").forEach(q => q.setAttribute("aria-pressed", q === b));
-document.querySelectorAll("[data-src]").forEach(b => b.onclick = () => { press(b); photo(b.dataset.src); });
-$("live").onclick = async () => {
-  if (stream) { const b = document.querySelector("[data-src]"); press(b); return photo(b.dataset.src); }
-  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 640 }, height: { ideal: 480 } } }); }
-  catch { return say("No camera, or permission was turned down. The photos still work."); }
-  const v = document.createElement("video"); v.muted = v.playsInline = true; v.srcObject = stream; await v.play(); src = v; found = []; press(null); $("live").textContent = "Stop camera"; $("live").setAttribute("aria-pressed", true);
-  const mine = stream; const loop = async () => { if (stream !== mine) return; paint(); look(); requestAnimationFrame(loop); }; loop();
+const eye = new Worker("detect.js");
+eye.onmessage = ({ data }) => {
+  if (data.error) return fail(data.error);
+  if (data.ready) { ready = true; return look(); }
+  waiting = 0; if (data.id !== shot) return look();   // the picture changed while it was looking
+  follow(data.found); speed = speed && stream ? speed * .8 + data.ms * .2 : data.ms;
+  if (!stream || Date.now() - spoke > 1000) { spoke = Date.now(); say(stream ? `Looking at your camera. Each look takes about ${Math.round(speed)} ms on this device.` : `Looked once in ${Math.round(speed)} ms on this device.`); }
+  if (!stream) paint(); send();
 };
-$("thr").oninput = () => { $("thrv").textContent = $("thr").value + "%"; paint(); if (model) send(true); };
-let begun; await photo("chelsea");
-addEventListener("load", start); if (document.readyState === "complete") start();
-async function start() { if (begun) return; begun = 1; try { model = await cocoSsd.load({ base: "lite_mobilenet_v2" }); say("Warming up."); await model.detect(feed); await look(true); } catch (e) { console.error(e); say("The detector couldn't load. Check your connection and refresh."); } }
+eye.onerror = e => fail(e.message);
+function fail(e) { console.error(e); dead = true; say("The detector couldn't load. Check your connection and refresh."); }
+function look() { if (!ready || dead || !src || waiting || !put(fg)) return; waiting = 1; asked = performance.now(); eye.postMessage({ id: shot, image: fg.getImageData(0, 0, 640, 480) }); }
+function show(s) { src = s; shot++; tracks = []; speed = 0; $("msgs").replaceChildren(); if (!ready && !dead) say(LOADING); }
+function halt() { cancelAnimationFrame(raf); stream?.getTracks().forEach(t => t.stop()); stream = null; $("live").textContent = "Use my camera"; $("live").setAttribute("aria-pressed", false); }
+const press = b => document.querySelectorAll("[data-src]").forEach(q => q.setAttribute("aria-pressed", q === b));
+let want = 0;
+async function photo(b) { const mine = ++want; press(b); halt(); const im = new Image(); im.src = b.dataset.src + ".webp"; await im.decode(); if (mine !== want) return; show(im); paint(); look(); }
+document.querySelectorAll("[data-src]").forEach(b => b.onclick = () => photo(b));
+$("live").onclick = async () => {
+  if (stream) return photo(document.querySelector("[data-src]"));
+  const mine = ++want; let s; $("live").disabled = true;
+  try { s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 640 }, height: { ideal: 480 } } }); }
+  catch { return say("No camera, or permission was turned down. The photos still work."); }
+  finally { $("live").disabled = false; }
+  if (mine !== want) return s.getTracks().forEach(t => t.stop());
+  const v = document.createElement("video"); v.muted = v.playsInline = true; v.srcObject = s; await v.play(); if (mine !== want) return s.getTracks().forEach(t => t.stop());
+  stream = s; s.getVideoTracks()[0].onended = () => stream === s && photo(document.querySelector("[data-src]"));
+  show(v); press(null); $("live").textContent = "Stop camera"; $("live").setAttribute("aria-pressed", true);
+  let before = performance.now();
+  const loop = now => {
+    if (stream !== s) return; const k = 1 - Math.exp(-(now - before) / 90); before = now;
+    for (const t of tracks) { t.box = t.box.map((n, i) => n + (t.goal[i] - n) * k); if (Math.abs(t.shown - t.score) > .03) t.shown = t.score; }
+    paint(); if (now - asked > 120) look(); raf = requestAnimationFrame(loop);
+  }; raf = requestAnimationFrame(loop);
+};
+$("thr").oninput = () => { $("thrv").textContent = $("thr").value + "%"; if (!stream) paint(); };
+$("thr").onchange = () => { if (ready && !stream) send(); };
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change", () => { colours(); if (!stream) paint(); });
+colours(); photo(document.querySelector("[data-src]"));
 </script>
 
 <footer class="next"><div class="wrap"><p class="soft">Next project</p><a href="../testbench/">Chip test bench</a></div></footer>
