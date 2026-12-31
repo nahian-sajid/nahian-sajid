@@ -1,4 +1,4 @@
-// The multiplier from github.com/nahian-sajid/multiplexerbooth, bit for bit.
+// The approximate multiplier, bit for bit.
 const Booth = (() => {
   const FILL = [0, 1, 2, 6, 12, 31, 63, 127, 255], SIZE = [2702, 2688, 2662, 2398, 2290, 1852, 1644, 1408, 1148];
   const digits = a => [0, 1, 2, 3].map(i => { const t = (a & 255) << 1 >> 2 * i & 7, low = t & 1, mid = t >> 1 & 1, high = t >> 2; const size = low !== mid ? 1 : mid !== high ? 2 : 0; return { size, neg: high && size ? 1 : 0 }; });

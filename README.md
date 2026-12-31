@@ -39,7 +39,7 @@ Neural networks can live with small errors, so the five lowest columns are never
 | Accuracy, approximate in the last layer | 96% | 95% |
 | Accuracy, approximate in every layer | 96% | 84% |
 
-That was the first version, a five-person team project in Verilog. In 2026 I found two mistakes in it and [built a new one](https://github.com/nahian-sajid/multiplexerbooth) that keeps the accuracy in every layer. What runs here is a Python model of it, [`booth.py`](booth.py), checked on every possible input. [Read the report](https://github.com/nahian-sajid/nahianport/blob/main/public/projects/booth-multiplier/Approximate-Radix-4-Booth-Multiplier.pdf).
+That was the first version, a five-person team project in Verilog. In 2026 I found two mistakes in it and [built a new one](https://nahian-sajid.github.io/nahian-sajid/multiplier/) that keeps the accuracy in every layer. What runs here is a Python model of it, checked on every possible input. [Read the report](https://nahianport-nahnay-s-projects.vercel.app/projects/booth-multiplier/Approximate-Radix-4-Booth-Multiplier.pdf).
 
 </details>
 
@@ -71,4 +71,4 @@ Each character is one start bit (low), eight data bits with the lowest first, th
 
 </details>
 
-<sub>Every graphic is hand-written SVG, drawn by <a href="gen.py">gen.py</a>.</sub>
+<sub>Every graphic is hand-written SVG, drawn by a script I wrote.</sub>

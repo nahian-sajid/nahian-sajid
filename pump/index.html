@@ -62,7 +62,7 @@
 <p>A fixed limit has to allow for every load the pump might run at. So a flow that's far too low for a busy pump still looks fine, because it's normal for a quiet one.</p>
 <p>I ran both on 40 simulated hours with 160 slowly growing faults. Both found every fault with no false alarms. The twin took 24 to 27 seconds. The limits took 38 to 73.</p></div></div></section>
 
-<section><div class="wrap two"><div><h2>What I built</h2><div class="links" style="margin-top:28px"><a class="btn go" href="https://github.com/nahian-sajid/pump-digital-twin">See the code</a></div></div><div>
+<section><div class="wrap two"><div><h2>What I built</h2></div><div>
 <dl class="facts"><div><dt>Data</dt><dd>MQTT, with bad and late messages handled</dd></div><div><dt>Model</dt><dd>Autoencoder trained in TensorFlow, run live in plain NumPy</dd></div><div><dt>Screen</dt><dd>Streamlit dashboard</dd></div><div><dt>Deploy</dt><dd>Docker Compose, four services</dd></div><div><dt>Pump</dt><dd>Simulated. Real equipment would be harder</dd></div></dl>
 <p class="meta" style="margin-top:20px">This page runs the same trained weights in your browser. The readings come from a JavaScript copy of the pump simulator.</p></div></div></section>
 </main>
